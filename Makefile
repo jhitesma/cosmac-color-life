@@ -2,21 +2,24 @@
 PY ?= python3
 NODE ?= node
 B := build/cdp1864
+B3 := build/tms9918
 
 .PHONY: all rom schematic test site clean
 all: test site
 
-$(B):
-	mkdir -p $(B)
+$(B) $(B3):
+	mkdir -p $@
 
-rom: $(B)
+rom: $(B) $(B3)
 	$(PY) tools/asm1802.py variants/cdp1864/rom/life.asm $(B)/rom.json
+	$(PY) tools/asm1802.py variants/tms9918/rom/life.asm $(B3)/rom.json
 
 schematic: $(B)
 	$(PY) variants/cdp1864/hw/schem.py $(B)/schem.json
 
 test: rom schematic
 	$(NODE) variants/cdp1864/test/test.js
+	$(NODE) variants/tms9918/test/test.js
 
 site: rom schematic
 	$(PY) scripts/build_site.py

@@ -101,28 +101,33 @@ const LIFE3 = (() => {
       }
       this.sprites();
     }
-    // 8x8 single-colour sprites (LIFE-3 uses size 0, mag 0). Y = 0xD0 ends the list; the VDP
-    // shows at most four sprites on a line. Colour 0 is transparent; the top bit is early-clock.
+    // Single-colour sprites, 8x8 or 16x16 (R1 bit 1), optionally magnified x2 (R1 bit 0).
+    // Y = 0xD0 ends the list; the VDP shows at most four sprites on a line and lower-numbered
+    // sprites win. Colour 0 is transparent; the top bit of the colour byte is early-clock.
     sprites() {
       const satb = (this.regs[5] & 0x7F) * 0x80, spgt = (this.regs[6] & 0x07) * 0x800;
-      const f = this.frame, vr = this.vram, perLine = new Uint8Array(H);
+      const big = (this.regs[1] & 2) !== 0, mag = (this.regs[1] & 1) ? 2 : 1;
+      const size = big ? 16 : 8, f = this.frame, vr = this.vram, perLine = new Uint8Array(H);
+      const drawn = new Uint8Array(W * H);                 // a pixel already set by a higher-priority sprite
       for (let s = 0; s < 32; s++) {
         const o = (satb + s * 4) & 0x3FFF, Y = vr[o];
         if (Y === 0xD0) break;
         let y = (Y + 1) & 0xFF; if (y >= 0xE0) y -= 256;
-        let x = vr[(o + 1) & 0x3FFF]; const pat = vr[(o + 2) & 0x3FFF], cb = vr[(o + 3) & 0x3FFF];
+        let x = vr[(o + 1) & 0x3FFF]; const pat = vr[(o + 2) & 0x3FFF] & (big ? 0xFC : 0xFF), cb = vr[(o + 3) & 0x3FFF];
         const col = cb & 0x0F; if (cb & 0x80) x -= 32;
         const pbase = spgt + pat * 8;
-        for (let dy = 0; dy < 8; dy++) {
+        for (let dy = 0; dy < size * mag; dy++) {
           const py = y + dy; if (py < 0 || py >= H) continue;
           if (perLine[py] >= 4) continue;                                  // fifth sprite on the line is dropped
           perLine[py]++;
           if (col === 0) continue;
-          const bits = vr[(pbase + dy) & 0x3FFF];
-          for (let dx = 0; dx < 8; dx++) {
-            if (!((bits >> (7 - dx)) & 1)) continue;
+          const row = (dy / mag) | 0;
+          const bits = (vr[(pbase + row) & 0x3FFF] << 8) | (big ? vr[(pbase + 16 + row) & 0x3FFF] : 0);
+          for (let dx = 0; dx < size * mag; dx++) {
+            if (!((bits >> (15 - ((dx / mag) | 0))) & 1)) continue;
             const px = x + dx; if (px < 0 || px >= W) continue;
-            f[py * W + px] = col;
+            const i = py * W + px; if (drawn[i]) continue;
+            f[i] = col; drawn[i] = 1;
           }
         }
       }

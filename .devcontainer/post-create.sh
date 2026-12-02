@@ -5,6 +5,9 @@ set -u
 # Claude Code. The config volume (shared with other dev containers as
 # `claude-code-config`) is created root-owned; take it before anything writes.
 sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude"
+# The workspace bind mount can be owned by a different uid than vscode;
+# without this git refuses the repo ("dubious ownership").
+git config --global --add safe.directory "$PWD"
 # Restore project memory stashed in the workspace. The config volume can be
 # renamed/reset between devcontainer revisions, but the workspace bind mount
 # persists, so .claude-memory/ is the durable copy. -n keeps any newer memory.

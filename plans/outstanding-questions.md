@@ -19,6 +19,8 @@ Consider a CI job that builds the container on changes to `.devcontainer/`.
 tool present (KiCad 10.0.8, pcbnew 10.0.8, Temurin 25, Freerouting installed,
 Claude Code 2.1.197). Rebuilding now to adopt the native self-updating Claude
 Code install; re-run `make tools` after the rebuild to confirm.
+**Resolved 2026-12-02:** after the rebuild `make tools` reports KiCad 10.0.8,
+pcbnew 10.0.8, Temurin 25, Freerouting, and the native Claude Code 2.1.334.
 
 ## 🟠 Before building hardware
 
