@@ -40,7 +40,7 @@ def build_variant(name, glob, need_schem=True):
 if __name__ == '__main__':
     shutil.rmtree(p('dist'), ignore_errors=True); os.makedirs(p('dist'))
     sizes = {'cdp1864': build_variant('cdp1864', 'LIFE1'),
-             'cdp1869-vis': build_variant('cdp1869-vis', 'LIFE2', need_schem=False),
+             'cdp1869-vis': build_variant('cdp1869-vis', 'LIFE2'),
              'tms9918': build_variant('tms9918', 'LIFE3')}
     if os.path.exists(p('site', 'index.html')):
         shutil.copy(p('site', 'index.html'), p('dist', 'index.html'))

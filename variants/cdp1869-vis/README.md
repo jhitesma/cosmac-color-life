@@ -1,7 +1,22 @@
-# LIFE-2: CDP1869/1870 video interface system (planned)
+# LIFE-2: CDP1869/1870 video interface system
 
-RCA's later video system: CDP1869 address and sound generator with a CDP1870
-(composite NTSC/PAL) or CDP1876 (RGB bond-out). 40 × 24 characters of 6 × 8
-dots, 8 colours chosen per character, no DMA. Screen memory is only open to
-the CPU between frames, so the ROM will draw into a hidden page and flip with
-OUT 7.
+RCA's two-chip VIS: the CDP1869 address and sound generator and the CDP1870
+colour video generator (NTSC composite). 40 × 24 characters of 6 × 8 dots, 8
+colours per character, no DMA. One Life cell per character: solid when alive,
+a half-tone checker in the background colour when dead.
+
+Page and character memory answer the CPU only outside the 192 display lines,
+so the ROM draws each generation into the hidden page of the two in page
+memory, 160 bytes in each of six frames' free time, then flips the home
+address with OUT 7. The emulator counts any page or character memory access
+during the picture in `visErr`; the tests require 0.
+
+- `rom/life.asm`  Life ROM (2716)
+- `emu/core.js`   1802 + CDP1869/1870 + keypad, cycle-counted
+- `test/test.js`  reference Life, dot-exact picture checks, keys, visErr
+- `hw/schem.py`   netlist -> schematic sheets, BOM, connectivity check
+- `web/page.html` the unit's page
+
+Built from RCA's VIS data sheet (CMOS Microprocessors, Memories and
+Peripherals, 1982, pp. 295-311). Open points are in
+`plans/outstanding-questions.md` (Q-17).

@@ -7,10 +7,10 @@ emulator that runs in the browser, a schematic and a bill of materials.
 | Unit   | Video                              | Life field | Status                         |
 |--------|------------------------------------|------------|--------------------------------|
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
-| LIFE-2 | CDP1869/1870 VIS (NTSC or PAL)     | 40 × 24    | Planned                        |
+| LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev A: ROM, emulator, schematic, BOM |
 | LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 
-The site, with the comparison and the running LIFE-1 and LIFE-3 units, is published to
+The site, with the comparison and all three running units, is published to
 GitHub Pages from `main`.
 
 ## The rules all three follow
@@ -24,6 +24,8 @@ The unit powers on and runs Life from ROM. Cells are coloured by age:
 - `3` toggles colour; with colour off every live cell is white (from the next generation)
 
 Keys 4–F are read and reserved for future features such as starting patterns.
+On LIFE-2 the VIS's full-strength colours would hide a cell on a matching
+background, so the background is drawn as a half-tone checker in dead cells.
 LIFE-3 uses key 4 for a fine age ramp (every age 1–15 its own colour); the
 six-band rule above stays the default.
 
@@ -63,7 +65,7 @@ variants/cdp1864/         LIFE-1
   hw/schem.py             netlist -> schematic sheets, BOM, connectivity check
   web/page.html           page template (cabinet, CRT renderer, manual)
   test/test.js            emulator tests against a reference Life
-variants/cdp1869-vis/     LIFE-2 (planned)
+variants/cdp1869-vis/     LIFE-2: same layout as LIFE-1
 variants/tms9918/         LIFE-3: same layout as LIFE-1
 scripts/build_site.py     builds dist/ for GitHub Pages
 site/index.html           comparison landing page
@@ -73,7 +75,8 @@ site/index.html           comparison landing page
 
 Hardware revisions are tagged: `rev-a` is LIFE-1 as first designed, and
 `rev-b` is LIFE-1 corrected against RCA's CDP1864C data sheet (PAL timing,
-control codes, the 29-cycle interrupt rule, blanking, decoupling). Commit
+control codes, the 29-cycle interrupt rule, blanking, decoupling). LIFE-2 and
+LIFE-3 are tagged `life2-rev-a`, `life3-rev-a`, `life3-rev-b`, ... Commit
 messages list what changed and why.
 
 ## Data sheets

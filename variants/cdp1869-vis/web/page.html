@@ -236,12 +236,22 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 </tbody></table>
 <h2 style="margin-top:40px">Schematic</h2>
 <div id="schem">
-<p style="max-width:75ch">The schematic is drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol, and the last sheet shows the decoupling: a 0.1 µF capacitor at every IC supply pin. It has not been built.</p>
+<p style="max-width:75ch">The schematic is drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol, and the last sheet shows the decoupling: a 0.1 µF capacitor at every IC supply pin. This is Rev A; it has not been built.</p>
 <div class="seg" id="sheets" role="group" aria-label="Schematic sheet"></div>
 <div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
 <div class="sheet scroll" id="sheet"></div>
 <h3>Design notes</h3>
-<ul class="dn" id="notes"></ul>
+<ul class="dn" id="notes">
+<li>The VIS is wired as in RCA's Fig. 1A. The 1869 sits on the 1802's multiplexed address lines and latches the high byte itself on TPA, and takes N0–N2, TPA, TPB, /MRD and /MWR. The 1870 sits on the data bus. Page memory (U7) has its chip select grounded and is addressed by PMA0–PMA10. Its data lines PMD0–PMD6 address character memory (U8) together with CMA0–CMA2, the line within the character, and PMD7 goes to the 1870 as PCB, the green bit.</li>
+<li>Character memory's data lines go only to the 1870, which passes them through to the CPU bus while CMSEL is high. Page memory reaches the bus through U9, a 74HC245 where RCA drew two CDP1856 4-bit buffers. U9 is on while PMSEL is high, and DIR = /MRD turns it to face the CPU on reads.</li>
+<li>Both memories are 6116s with a separate output enable. While the CPU writes page memory, PMSEL is high and /MWR low, and U12 turns the RAM's outputs off so that it and U9 never drive PMD together. Character memory works the same way, with the 1870 driving its data lines. During the picture PMSEL and CMSEL stay low, so both RAMs feed the 1870 without a break.</li>
+<li>Decoding: U10 splits the latched A14 and A15 into the ROM at 0000–3FFF (the 2 KB repeats) and the RAM at 8000–BFFF. The 1869 decodes F400–FFFF itself, and nothing else answers there. U10's other half enables the keypad encoder for INP 1, during the memory-write window, as on LIFE-3. Of the 62256's 32 KB, 16 KB is used: A14 is tied low.</li>
+<li>Clock: Y1, the 5.67 MHz dot crystal, times the picture, and the 1870's CPUCLK output, half of it, drives the 1802 directly at 2.835 MHz. Both are CMOS, so no level shifter is needed, and the CDP1802A is rated to 3.2 MHz at 5 V. Y2 is the chroma crystal, 7.15909 MHz, twice the NTSC colour subcarrier. Both oscillators follow Fig. 1A: 22 MΩ bias resistors and 20 pF loads, plus the C5 trimmer to bring the subcarrier exactly onto frequency.</li>
+<li>The 1870 gives /PREDISPLAY to EF1 and ADDSTB, /DISPLAY and /HSYNC to the 1869, and the 1869's /N=3 selects the 1870's command register for OUT 3. The external sync inputs /EVS and /EHS are unused and pulled up, as the data sheet asks, and PAL//NTSC is grounded for NTSC.</li>
+<li>Video, after Fig. 1A: LUM directly, NTSC CHROM through 120 pF, and /COMPSYNC through RV1, the sync-level trimmer, meet at one node. RV2 sets the level, and the Q1 emitter follower with R3 (75 Ω) drives the monitor through J3. The trimmers are set at bring-up; the levels have not been measured.</li>
+<li>Sound: the 1869's SOUND output is unused (the ROM keeps the tone and noise generators off) and its pin is left open.</li>
+<li>Power: everything is CMOS except the NMOS 2716 (up to 100 mA), about 0.2 A in all. The 7805, fed through J1 from the monitor chassis' +9 V winding, dissipates under 1 W. RN1 pulls the data bus up for the 2716's TTL-level highs, as on LIFE-1 and LIFE-3.</li>
+</ul>
 <h2 style="margin-top:40px">Bill of materials</h2>
 <div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
 <div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>

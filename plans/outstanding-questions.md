@@ -51,7 +51,7 @@ The 1870 gives composite NTSC for any TV; the 1876 RGB bond-out suits the
 built-in monitor and needs no chroma crystal.
 **Action:** choose before writing the LIFE-2 schematic.
 **Decided 2026-12-02 (user):** CDP1870, NTSC composite on an RCA jack like
-LIFE-3 (3.579545 MHz chroma crystal). Character memory is RAM loaded from the
+LIFE-3 (7.15909 MHz chroma crystal, twice the subcarrier, per RCA Fig. 1A). Character memory is RAM loaded from the
 ROM at power-on (COMX-35 style), not a second character EPROM. No extra
 showcase features for now: LIFE-2 follows the shared rules only.
 
@@ -163,6 +163,23 @@ so it shows as its outline.
 **Open:** ground stitching vias between the two pours; hand review of the
 autorouted clock and crystal traces; whether to generate a .kicad_sch; board
 size against the cabinet; silkscreen labels (keypad header pin-out, J1).
+
+### Q-17 · LIFE-2 Rev A: data sheet gaps and bring-up items
+Built from RCA's VIS data sheet (1982 CMOS data book pp. 295-311). It leaves
+open:
+- **/PREDISPLAY's rising edge.** The sheet says only that it falls one line
+  before the display. The emulator holds it low to the end of the display (lines
+  35-227), as MAME's CDP1869 model does, and the ROM's upload waits for that rising
+  edge. If the real chip released it at the start of the display, the upload would
+  write during the picture: check on a prototype (scope /PRD against /DISPLAY), or
+  in a COMX-35/Telmac TMC-600 service manual.
+- **Dot order within a character.** CDB5 is taken as the leftmost dot. The
+  symmetric glyphs don't care; the counter digits would come out mirrored.
+- **Video levels.** The LUM + CHROM + /COMPSYNC sum follows Fig. 1A with
+  trimmers RV1 and RV2, set at bring-up; nothing is measured.
+- **Strobe overlap.** U9 (page memory separator) and U12's PMOFF both come from
+  PMSEL; check for a few ns of bus fight at the start of a CPU write to page memory.
+**Action:** settle the first item before any LIFE-2 board is built.
 
 ## ⚪ Minor
 
