@@ -31,6 +31,8 @@ def build_variant(name, glob, need_schem=True):
     if os.path.isdir(pcbdir):
         for f in os.listdir(pcbdir):
             if f.endswith(('.jpg', '.zip', '.pdf', '.csv')): shutil.copy(os.path.join(pcbdir, f), out)
+    img = os.path.join(b, f'life{glob[-1]}-eprom.bin')        # EPROM image to program, when pins are swapped
+    if os.path.exists(img): shutil.copy(img, out)
     open(os.path.join(out, 'index.html'), 'w').write(s)
     return len(s)
 

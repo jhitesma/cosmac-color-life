@@ -94,6 +94,16 @@ PLACE = {
 SOCKET_Z = 3.0                                   # mm the IC sits above the board in its socket
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
 
+# ICs turned end for end (from swaps.json, chosen by swap_opt.py) to untangle their buses
+_swaps = os.path.join(HERE, 'swaps.json')
+FLIPS = set(json.load(open(_swaps)).get('_flip', [])) if os.path.exists(_swaps) else set()
+
+def flip(f):
+    """Turn a footprint 180 degrees about the centre of its pads, so it keeps its place."""
+    xs = [p.GetPosition().x for p in f.Pads()]; ys = [p.GetPosition().y for p in f.Pads()]
+    c = pcbnew.VECTOR2I((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+    f.Rotate(c, pcbnew.EDA_ANGLE(180, pcbnew.DEGREES_T))
+
 def power_pins(typ):
     """'VDD 40 · VCC 16 · VSS 20' -> {40:'+5V', 16:'+5V', 20:'GND'}"""
     out = {}
@@ -242,6 +252,7 @@ def place(out):
         if ref in ('J1', 'J2', 'J3'): y = y * SPREAD
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
         f.SetOrientationDegrees(rot)
+        if ref in FLIPS: flip(f)
         for pad in f.Pads():
             num = pad.GetNumber()
             if not num.isdigit(): continue
@@ -368,8 +379,15 @@ if __name__ == '__main__':
             import re
             d = re.sub(r'(\(padstack (?!"?Via)[^\n]*\n)((?:\s*\(shape[^\n]*\n)+)',
                        lambda m: m.group(1) + ''.join(l for l in m.group(2).splitlines(True) if ' F.Cu ' not in l), d)
+            # and every mm of wire costs six times a mm of copper, so jumpers stay short
+            ar = ('(autoroute_settings (fanout off) (autoroute on) (postroute on) (vias on) (via_costs 120) (start_ripup_costs 100)'
+                  ' (layer_rule F.Cu (active on) (preferred_direction horizontal)'
+                  ' (preferred_direction_trace_costs 6.0) (against_preferred_direction_trace_costs 6.0))'
+                  ' (layer_rule B.Cu (active on) (preferred_direction vertical)'
+                  ' (preferred_direction_trace_costs 1.0) (against_preferred_direction_trace_costs 1.2)))')
+            d = d.replace('    (boundary', '    ' + ar + '\n    (boundary', 1)        # after the layers it names
             open(sys.argv[3], 'w').write(d)
-            print('top-layer wire rule added to', n, 'net classes')
+            print('top-layer wire rule and costs added to', n, 'net classes')
         print('exported', sys.argv[3])
     elif cmd == 'ses':
         b = pcbnew.LoadBoard(sys.argv[2]); rules(b)

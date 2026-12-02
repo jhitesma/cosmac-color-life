@@ -121,6 +121,19 @@ keypad (KK 8-pin), all on the right edge.
 **Progress 2026-12-02:** two-sided board, 258 × 181 mm, 157 vias, DRC clean.
 Single-sided routes completely but with ~135 jumpers, many long; next: pin
 and gate swapping (swap_opt.py) and per-layer cost to keep jumpers short.
+**Progress 2026-12-02 (later):** swaps in schem.SWAPS (RAM, EPROM with a
+matching scrambled image life3-eprom.bin, DRAM, latch/buffer channels, gates,
+'139/'74 halves, keypad cable order) + IC flips, chosen by swap_opt.py
+(greedy; straight-line crossings 835 -> 623). Top layer as thin "wire" layer
+(Specctra layer_rule) at 6x trace cost keeps jumpers short (median ~20 mm).
+Result: complete, DRC-clean single-sided board with 136 jumpers (190 wire
+runs) - still too many (user: 155 "pretty unreasonable"). Routers tried:
+Freerouting 2.6 (best so far); WeaveEngine 1.0.2 from source (aarch64 has no
+binary; triangle built from git) did worse: 272/289 routed in 10 min, as it
+ignores the thin-wire layer rule. Zap (hosted) not tried: uploads the board.
+**Open:** smarter swap/placement search (annealing, row order), try
+KiCadRoutingTools (MIT, has swappable-net support), CMOS EPROM to drop the
+data-bus pull-ups, or accept a jumper-bundle style.
 
 ### Q-15 · LIFE-3 PCB: first routed board, refinements open
 **Progress 2026-12-02:** `make pcb` gives a 202 × 120 mm 2-layer through-hole

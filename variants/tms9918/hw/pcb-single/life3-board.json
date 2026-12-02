@@ -1,0 +1,15 @@
+{
+ "style": "single",
+ "width_mm": 258,
+ "height_mm": 181,
+ "layers": "single-sided, bottom copper",
+ "vias": 0,
+ "signal_mm": 0.8,
+ "power_mm": 1.5,
+ "clearance_mm": 0.5,
+ "jumpers": 136,
+ "jumper_wires": 190,
+ "jumper_mm": 4982,
+ "tracks": 1575,
+ "parts": 52
+}

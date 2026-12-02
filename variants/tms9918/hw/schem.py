@@ -149,6 +149,77 @@ part('C7', '2PIN', '100 µF 10 V', 'Bulk decoupling, +5 V', {1:'+5V', 2:'GND'})
 part('J1', 'CONN2', 'Molex KK 2-pin', 'Power in, board edge: 1 +9 V, 2 GND, from the monitor chassis\' low-voltage winding', {
   1:'+9V', 2:'GND'})
 
+# ---------------- pin and gate swaps ----------------
+# Interchangeable pins, as a 1980 layout designer would use them to untangle a
+# single-sided board. Each group: slots (tuples of (ref, pin) that move together)
+# and why trading signals between them is safe. swaps.json (from swap_opt.py)
+# gives the permutation per group; without it the netlist is as drawn above.
+SWAPS = {
+  'U5 address': ([(('U5', p),) for p in (10, 9, 8, 7, 6, 5, 4, 3, 25, 24, 21, 23, 2, 26, 1)],
+                 'static RAM: any address pin may carry any address bit; it reads back what it wrote'),
+  'U5 data':    ([(('U5', p),) for p in (11, 12, 13, 15, 16, 17, 18, 19)], 'static RAM: data bits likewise'),
+  'VRAM address': ([(('U11', p), ('U12', p)) for p in (14, 13, 12, 11, 8, 7, 6, 10)],
+                   'DRAM: the same order on both chips; rows still all refreshed, as every row bit the VDP uses still varies'),
+  'VRAM data':  ([(('U11', p),) for p in (2, 3, 15, 17)] + [(('U12', p),) for p in (2, 3, 15, 17)],
+                 'DRAM: any DQ pin of either chip may hold any RD bit'),
+  'U13 channels': ([(('U13', a), ('U13', b)) for a, b in ((2, 18), (4, 16), (6, 14), (8, 12), (11, 9), (13, 7), (15, 5), (17, 3))],
+                   "'244: all eight buffers share one enable, so any one may carry ADn to RDn"),
+  'U4 channels': ([(('U4', a), ('U4', b)) for a, b in ((3, 2), (4, 5), (7, 6), (8, 9), (13, 12), (14, 15), (17, 16), (18, 19))],
+                  "'373: any latch channel may carry any address bit"),
+  'U9 channels': ([(('U9', a), ('U9', b)) for a, b in ((2, 18), (3, 17), (4, 16), (5, 15), (6, 14), (7, 13), (8, 12), (9, 11))],
+                  "'245: any channel may carry any CD/BUS pair"),
+  'RN1 pins':   ([(('RN1', p),) for p in range(2, 10)], 'bussed SIP: every resistor goes to the common pin'),
+  'RN2 pins':   ([(('RN2', p),) for p in range(2, 10)], 'bussed SIP'),
+  'U7 gates':   ([(('U7', a), ('U7', b), ('U7', y)) for a, b, y in ((1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11))],
+                 "'32: four identical OR gates"),
+  **{f'U7 gate {i} inputs': ([(('U7', a),), (('U7', b),)], 'OR inputs are interchangeable')
+     for i, (a, b) in enumerate(((1, 2), (4, 5), (9, 10), (12, 13)), 1)},
+  'U8 gates':   ([(('U8', a), ('U8', y)) for a, y in ((1, 2), (3, 4), (5, 6), (9, 8), (11, 10), (13, 12))],
+                 "'04: six identical inverters"),
+  'U3 address': ([(('U3', p),) for p in (8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 19)],
+                 'EPROM: any address pin may take any address bit, if the ROM image is programmed to match (eprom_image)'),
+  'U3 data':    ([(('U3', p),) for p in (9, 10, 11, 13, 14, 15, 16, 17)], 'EPROM: data bits likewise, image to match'),
+  'U10 halves': ([tuple(('U10', p) for p in (2, 3, 1, 4, 5, 6)), tuple(('U10', p) for p in (12, 11, 13, 10, 9, 8))],
+                 "'74: two identical flip-flops"),
+  'U6 halves':  ([tuple(('U6', p) for p in (1, 2, 3, 4, 5, 6, 7)), tuple(('U6', p) for p in (15, 14, 13, 12, 11, 10, 9))],
+                 "'139: two identical decoders"),
+  'J2 pins':    ([(('J2', p),) for p in range(1, 9)], 'keypad connector: the cable to the front panel is wired to suit'),
+}
+BASE = {r: dict(p['nets']) for r, p in P.items()}
+
+def apply_swaps(perms, copy=False):
+    """Apply {group: permutation} to the netlist as drawn (BASE). Returns the parts dict."""
+    out = {r: dict(p, nets=dict(BASE.get(r, p['nets']))) for r, p in P.items()} if copy else P
+    if not copy:
+        for r in BASE: P[r]['nets'] = dict(BASE[r])
+    for g, (slots, _) in SWAPS.items():
+        perm = perms.get(g)
+        if not perm: continue
+        assert sorted(perm) == list(range(len(slots))), g
+        vals = [tuple(out[r]['nets'][pin] for r, pin in slot) for slot in slots]
+        for k, slot in enumerate(slots):
+            for (r, pin), v in zip(slot, vals[perm[k]]): out[r]['nets'][pin] = v
+    return out
+
+def eprom_image(rom):
+    """The 2716 image to program, given the logical ROM (2048 bytes): with the EPROM's
+    address and data pins swapped, physical location and bit order follow the netlist."""
+    nets = P['U3']['nets']
+    apin = (8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 19)            # physical A0..A10
+    dpin = (9, 10, 11, 13, 14, 15, 16, 17)                 # physical O0..O7
+    abit = [int(nets[p][1:]) for p in apin]                # physical bit k carries logical A<abit[k]>
+    dbit = [int(nets[p][3:]) for p in dpin]                # physical O<k> drives BUS<dbit[k]>
+    img = bytearray(2048)
+    for phys in range(2048):
+        log = sum(1 << abit[k] for k in range(11) if phys >> k & 1)
+        v = rom[log]
+        img[phys] = sum(1 << k for k in range(8) if v >> dbit[k] & 1)
+    return bytes(img)
+
+_swaps = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swaps.json')
+SWAPPED = json.load(open(_swaps)) if os.path.exists(_swaps) else {}
+apply_swaps(SWAPPED)
+
 BYP = []
 _n = 10
 for ref in sorted([r for r in P if r.startswith('U') and r != 'U15'], key=lambda r: int(r[1:])):
@@ -355,3 +426,16 @@ if __name__ == '__main__':
     json.dump({'svgs': svgs, 'titles': [f'Sheet {s[0]}: {s[1]}' for s in SHEETS], 'bom': rows, 'netlist': netlist,
                'nparts': len(P), 'nnets': len(cnt)}, open(sys.argv[1] if len(sys.argv) > 1 else 'schem.json', 'w'))
     print('parts', len(P), 'nets', len(cnt), 'single-pin nets', len(single), 'BOM lines', len(rows))
+    # the EPROM image to program, when the ROM has been assembled
+    romj = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'schem.json')), 'rom.json')
+    if os.path.exists(romj):
+        rom = json.load(open(romj))['rom']
+        img = eprom_image(rom)
+        # read it back through the board's wiring, as the CPU will, and compare
+        nets = P['U3']['nets']; apin = (8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 19); dpin = (9, 10, 11, 13, 14, 15, 16, 17)
+        for log in range(2048):
+            phys = sum(1 << k for k, p in enumerate(apin) if log >> int(nets[p][1:]) & 1)
+            v = img[phys]; back = sum(1 << int(nets[p][3:]) for k, p in enumerate(dpin) if v >> k & 1)
+            assert back == rom[log], f'EPROM image wrong at {log:04X}'
+        open(os.path.join(os.path.dirname(romj), 'life3-eprom.bin'), 'wb').write(img)
+        print('EPROM image life3-eprom.bin written (read back through the wiring: matches the ROM)')
