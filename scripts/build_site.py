@@ -18,6 +18,8 @@ def build_cdp1864():
     lst = rom['listing']
     s = (s.replace('%%CORE%%', core).replace('%%ROM%%', json.dumps(rom['rom'])).replace('%%SYMS%%', json.dumps(rom['syms']))
           .replace('%%LISTING%%', esc(lst)).replace('%%USED%%', str(rom['used'])).replace('%%SCHEM%%', esc(sch)))
+    s = s.replace('<main class="band"><div class="wrap">',
+                  '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All three video options</a></p>', 1)
     assert '%%' not in s, 'unfilled placeholder'
     out = p('dist', 'cdp1864'); os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'index.html'), 'w').write(s)

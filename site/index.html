@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COSMAC Colour Life</title>
+<meta name="description" content="Conway's Life on theoretical CDP1802 machines with three video systems: CDP1864, CDP1869/1870 VIS and TMS9918A. Cycle-counted emulators, ROMs, schematics and BOMs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a hobby project's front door, plain and exact.
+   IDEA: a test-bench line-up of three video boards for one 1802 Life program.
+   PICTURE: three chips side by side as cards, the comparison table under them.
+   COLOUR and TYPE: walnut and warm paper from the LIFE-1 cabinet; Archivo + Share Tech Mono.
+   LAYOUT: title and intro, three option cards, comparison table, build notes. */
+:root{color-scheme:light dark;--bg:light-dark(#efe7da,#15110d);--ink:light-dark(#231a12,#efe5d6);--muted:light-dark(#6b5a48,#b5a48f);--line:light-dark(#d8ccb9,#2e261e);--card:light-dark(#f8f3ea,#1d1712);--wood:#5b3a22;--red:#c8202d;--ok:light-dark(#2f6b3a,#7fc48c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(32px,4.8vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 14px}
+.sub{color:var(--muted);max-width:68ch;margin:0 0 28px;font-size:17px}
+.mono{font-family:'Share Tech Mono',monospace}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.chip{display:flex;align-items:center;gap:12px}
+.dip{width:74px;height:38px;border-radius:4px;background:#1a1a1a;position:relative;flex:none;box-shadow:0 3px 0 #000,inset 0 1px 0 #ffffff22}
+.dip::before,.dip::after{content:"";position:absolute;left:6px;right:6px;height:4px;background:repeating-linear-gradient(90deg,#c9c9c9 0 3px,#0000 3px 7px)}
+.dip::before{top:-4px}.dip::after{bottom:-4px}
+.dip span{position:absolute;inset:0;display:grid;place-items:center;color:#d9d9d9;font:11px 'Share Tech Mono',monospace}
+.card h3{margin:0;font-size:20px;line-height:1.15}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.st{font:13px 'Share Tech Mono',monospace;padding:3px 8px;border-radius:5px;border:1px solid var(--line);align-self:flex-start}
+.st.live{color:var(--ok);border-color:currentColor}
+.card .go{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:9px;background:var(--wood);color:#fff;text-decoration:none;font-weight:700}
+.card .go.off{background:transparent;color:var(--muted);border:1px dashed var(--line);font-weight:500}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:720px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px}
+tbody th{font-weight:500;color:var(--muted);width:17%}
+.note{font-size:13px;color:var(--muted);margin-top:10px;max-width:80ch}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.5 'Share Tech Mono',monospace}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+a{color:inherit}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media(max-width:860px){.cards,.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<section class="band"><div class="wrap">
+<h1>One Life program, three video boards</h1>
+<p class="sub">Conway's Life in colour on theoretical CDP1802 machines, each built around a different video chip from RCA's own CDP1864 to TI's TMS9918A. Each one gets a real 1802 ROM, a cycle-counted emulator you can run in the browser, a schematic and a bill of materials.</p>
+<div class="cards">
+  <article class="card">
+    <div class="chip"><div class="dip"><span>CDP1864C</span></div><span class="st live">Rev B · running</span></div>
+    <h3>LIFE-1: CDP1864 + colour board</h3>
+    <p>RCA's PAL colour chip, with a 74LS colour board that colours every 2-pixel pair. 32 × 24 field, DMA-driven, sync rules from the data sheet checked by the emulator.</p>
+    <a class="go" href="cdp1864/">Run LIFE-1</a>
+  </article>
+  <article class="card">
+    <div class="chip"><div class="dip"><span>CDP1869/70</span></div><span class="st">Planned</span></div>
+    <h3>LIFE-2: CDP1869/1870 VIS</h3>
+    <p>RCA's later video interface system: NTSC or PAL, 8 colours per character, no DMA. A 40 × 24 field with a colour per cell and no extra colour logic.</p>
+    <span class="go off">Not built yet</span>
+  </article>
+  <article class="card">
+    <div class="chip"><div class="dip"><span>TMS9918A</span></div><span class="st">Planned · PCB target</span></div>
+    <h3>LIFE-3: TMS9918A</h3>
+    <p>TI's video display processor on an 1802 I/O port, as on 1802/Mini boards. Multicolour mode gives a 64 × 48 field of 4 × 4 blocks, each its own colour.</p>
+    <span class="go off">Not built yet</span>
+  </article>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>How they compare</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>LIFE-1 · CDP1864</th><th>LIFE-2 · CDP1869/1870</th><th>LIFE-3 · TMS9918A</th></tr></thead>
+<tbody>
+<tr><th>TV standard</th><td>PAL timing only: 312 lines, 50 Hz</td><td>NTSC or PAL, by pin</td><td>NTSC (9918A), PAL (9929A)</td></tr>
+<tr><th>Picture</th><td>64 × 192 bitmap</td><td>40 × 24 characters of 6 × 8 dots</td><td>256 × 192; multicolour mode 64 × 48 blocks</td></tr>
+<tr><th>Colour</th><td>Once per 8 pixels on its own; per 2 pixels with the colour board</td><td>8 colours, per character</td><td>15 colours; per block in multicolour mode</td></tr>
+<tr><th>Life field</th><td>32 × 24</td><td>40 × 24</td><td>64 × 48</td></tr>
+<tr><th>Screen refresh</th><td>1802 DMA, 8 bytes a line; strict sync rules</td><td>Video chips do it; screen memory open only between frames</td><td>VDP's own 16 KB VRAM, written through two I/O ports</td></tr>
+<tr><th>Extra logic</th><td>16-chip colour board</td><td>Page and character memory, bus buffers</td><td>VRAM, port decoding</td></tr>
+<tr><th>Speed (estimate)</th><td>About 1.1 s per generation, measured in the emulator</td><td>Several generations a second</td><td>Four times the cells; depends on CPU clock</td></tr>
+<tr><th>Parts</th><td>All RCA; 1864 is scarce</td><td>All RCA; VIS chips are scarce</td><td>TI VDPs and 1802s are easier to find</td></tr>
+<tr><th>Status</th><td>ROM, emulator, schematic Rev B, BOM</td><td>Planned</td><td>Planned, with a KiCad PCB</td></tr>
+</tbody></table></div>
+<p class="note">Estimates for LIFE-2 and LIFE-3 are from the data sheets and will be replaced with measured figures once their ROMs run in the emulator. LIFE-3 follows the approach of dmadole's <a href="https://github.com/dmadole/1802-Mini-9918-Video">1802-Mini-9918-Video</a> card: the VDP on 1802 I/O ports with its interrupt polled on an EF line.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div>
+<h2>Build it yourself</h2>
+<p>Everything is generated from source: the ROM from 1802 assembly, the schematic and BOM from a netlist, and this site from both. Open the repo in its dev container, or install Python 3 and Node 20, then:</p>
+<pre>make test     # assemble, check netlist, run emulator tests
+make site     # build dist/
+make serve    # preview on http://localhost:8000</pre>
+</div>
+<div>
+<h2>What's in the repo</h2>
+<p><span class="mono">tools/asm1802.py</span> is a two-pass 1802 assembler. Each machine lives in <span class="mono">variants/</span> with its ROM source, emulator core, netlist and schematic generator, web page and tests. Revisions are tagged, starting with <span class="mono">rev-a</span> and <span class="mono">rev-b</span> of LIFE-1.</p>
+<p><a id="repo" href="https://github.com/">Source on GitHub</a></p>
+</div>
+</div></section>
+</main>
+<footer class="band" style="padding-top:22px;padding-bottom:30px"><div class="wrap">These machines are theoretical: real, period parts in designs that were never built. RCA and TI data sheets are referenced, not redistributed.</div></footer>
+<script>
+{ const h = location.hostname, m = h.match(/^([^.]+)\.github\.io$/);
+  const seg = location.pathname.split('/').filter(Boolean)[0] || 'cosmac-color-life';
+  if (m) document.getElementById('repo').href = `https://github.com/${m[1]}/${seg}`; }
+</script>
+</body>
+</html>

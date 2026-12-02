@@ -1,0 +1,72 @@
+# COSMAC Colour Life
+
+Conway's Life in colour on theoretical CDP1802 machines, each built around a
+different video chip. Every machine gets a real 1802 ROM, a cycle-counted
+emulator that runs in the browser, a schematic and a bill of materials.
+
+| Unit   | Video                              | Life field | Status                         |
+|--------|------------------------------------|------------|--------------------------------|
+| LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
+| LIFE-2 | CDP1869/1870 VIS (NTSC or PAL)     | 40 × 24    | Planned                        |
+| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Planned, KiCad PCB target      |
+
+The site, with the comparison and the running LIFE-1 unit, is published to
+GitHub Pages from `main`.
+
+## The rules all three follow
+
+The unit powers on and runs Life from ROM. Cells are coloured by age:
+1 green, 2 yellow, 3–4 red, 5–8 violet, 9–15 aqua, 16+ white. Keypad:
+
+- `0` shows or hides the generation counter (it keeps counting)
+- `1` starts a new random soup and resets the counter to 0000
+- `2` steps the background: blue, black, green, red
+- `3` toggles colour; with colour off every live cell is white (from the next generation)
+
+Keys 4–F are read and reserved for future features such as starting patterns.
+
+## Building
+
+Open the repo in its dev container (VS Code or Codespaces), or install
+Python 3.10+ and Node 20, then:
+
+```sh
+make test    # assemble the ROM, check the netlist, run the emulator tests
+make site    # build the Pages site into dist/
+make serve   # preview it on http://localhost:8000
+```
+
+## Layout
+
+```
+tools/asm1802.py          two-pass 1802 assembler (short-branch page checks)
+variants/cdp1864/         LIFE-1
+  rom/life.asm            Life ROM, 1802 assembly
+  emu/core.js             1802 + CDP1864 + colour board + keypad emulator
+  hw/schem.py             netlist -> schematic sheets, BOM, connectivity check
+  web/page.html           page template (cabinet, CRT renderer, manual)
+  test/test.js            emulator tests against a reference Life
+variants/cdp1869-vis/     LIFE-2 (planned)
+variants/tms9918/         LIFE-3 (planned)
+scripts/build_site.py     builds dist/ for GitHub Pages
+site/index.html           comparison landing page
+```
+
+## Revisions
+
+Hardware revisions are tagged: `rev-a` is LIFE-1 as first designed, and
+`rev-b` is LIFE-1 corrected against RCA's CDP1864C data sheet (PAL timing,
+control codes, the 29-cycle interrupt rule, blanking, decoupling). Commit
+messages list what changed and why.
+
+## Data sheets
+
+The designs follow the RCA CDP1802, CDP1864C and CDP1869/1870/1876 data
+sheets and TI's TMS9918A documentation. They are referenced, not included.
+
+## Status
+
+These machines are theoretical: real, period parts in designs that were
+never built. LIFE-1 Rev B has not been prototyped. The 1864's pixel output
+delay is not in its data sheet, so the colour timing has a jumper (JP1) to
+set at bring-up.

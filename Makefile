@@ -23,3 +23,7 @@ site: rom schematic
 
 clean:
 	rm -rf build dist
+
+.PHONY: serve
+serve: site
+	$(PY) -m http.server -d dist 8000
