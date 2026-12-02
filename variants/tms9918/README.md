@@ -17,4 +17,8 @@ own 16 KB, so there is no DMA and no sync rule for the 1802 to keep.
   VDP registers, live VRAM map, per-routine profile, manual.
 - `test/test.js` generations against a reference Life, pixel-exact picture
   checks for every mode and the counter, keys.
-- `hw/` next: netlist, schematic and BOM (`schem.py`), then the KiCad PCB.
+- `hw/schem.py` Rev A netlist -> schematic sheets, BOM, connectivity check,
+  and a pin-number cross-check against the KiCad symbol libraries
+  (`tools/kicad_pins.py`) when KiCad is installed. TMS9918A and TMS4464 pins
+  are from TI's data manual and data book. Two TMS4464 DRAMs for VRAM, after
+  dmadole's card; 74HCT glue for TTL-to-CMOS levels. KiCad PCB next.

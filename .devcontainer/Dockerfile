@@ -13,5 +13,5 @@ RUN apt-get update \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
       kicad kicad-symbols kicad-footprints kicad-templates \
-      python3 python3-pip python3-venv make curl unzip jq \
+      python3 python3-pip python3-venv make curl unzip jq poppler-utils \
  && rm -rf /var/lib/apt/lists/*

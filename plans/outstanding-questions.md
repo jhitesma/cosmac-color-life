@@ -92,6 +92,25 @@ against it, as in Q-06.
 e.g. skipping quiet rows or a table-driven neighbour count) and whether the fine
 ramp should skip the background colour.
 
+### Q-12 · LIFE-3: video RAM part
+The 2026-12-02 plan said 8× TMS4116, which also need +12 V and −5 V with
+sequencing. dmadole's card runs the 9918A from +5 V with two 64K×4 DRAMs.
+**Decided 2026-12-02:** 2× TMS4464 like dmadole's proven card (16 KB of each
+used); a 74HCT244 puts write data from AD onto DQ, /G = R/W inverted. +5 V only.
+
+### Q-13 · LIFE-3 Rev A: bring-up items
+Rev A is designed from data sheets, not built. To check on a prototype:
+video level from the R2/Q1/R4 stage (calculated ~1 V p-p into 75 Ω); the
+/CSW high time between back-to-back OUT 2s (8.4 µs against TI's 8 µs minimum,
+about 5 % margin); TMS4464 write timing with the 9918A (copied from dmadole's
+working card, not analysed against the 4464's late-write timing).
+**Action:** measure at bring-up; consider a scope check of /CSW and R/W.
+
+### Q-14 · LIFE-3: revision tag name
+`rev-a`/`rev-b` are LIFE-1's. LIFE-3 Rev A needs a tag that doesn't collide
+(e.g. `life3-rev-a`), and possibly LIFE-1's renamed for symmetry.
+**Action:** choose a naming scheme before tagging LIFE-3 Rev A.
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

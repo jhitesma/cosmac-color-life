@@ -16,8 +16,8 @@
 ;   INP 1  keypad code (74C922)      OUT/INP 2  VRAM data (auto-increment)
 ;   OUT 3  VDP register / address    INP 3      VDP status (clears /INT)
 ;   EF1    VDP /INT (frame flag)     EF3        key held (74C922 DA)
-;  The 1802 needs no wait states: an OUT takes 16 clocks (8.9 us at
-;  1.79 MHz), longer than the 9918A's worst-case 8 us between accesses.
+;  The 1802 needs no wait states: back-to-back OUTs are 16 clocks
+;  (8.94 us) apart, and the 9918A needs 8 us between VRAM accesses.
 ;  Registers
 ;   R2 stack  R3 main PC  R4 keypad poll PC  R5 -> VARS (fixed)
 ;   No DMA and no interrupts: the VDP refreshes the picture by itself.

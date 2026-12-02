@@ -14,8 +14,9 @@ rom: $(B) $(B3)
 	$(PY) tools/asm1802.py variants/cdp1864/rom/life.asm $(B)/rom.json
 	$(PY) tools/asm1802.py variants/tms9918/rom/life.asm $(B3)/rom.json
 
-schematic: $(B)
+schematic: $(B) $(B3)
 	$(PY) variants/cdp1864/hw/schem.py $(B)/schem.json
+	$(PY) variants/tms9918/hw/schem.py $(B3)/schem.json
 
 test: rom schematic
 	$(NODE) variants/cdp1864/test/test.js

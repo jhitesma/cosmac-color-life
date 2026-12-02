@@ -2,7 +2,7 @@
 """Build the GitHub Pages site into dist/.
 dist/index.html          comparison landing page (site/index.html)
 dist/cdp1864/index.html  LIFE-1 unit: page template + emulator + ROM + schematic, one file
-dist/tms9918/index.html  LIFE-3 unit, the same way (schematic optional until hw/schem.py exists)"""
+dist/tms9918/index.html  LIFE-3 unit, the same way"""
 import json, os, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def p(*a): return os.path.join(ROOT, *a)
@@ -31,7 +31,7 @@ def build_variant(name, glob, need_schem=True):
 if __name__ == '__main__':
     shutil.rmtree(p('dist'), ignore_errors=True); os.makedirs(p('dist'))
     sizes = {'cdp1864': build_variant('cdp1864', 'LIFE1'),
-             'tms9918': build_variant('tms9918', 'LIFE3', need_schem=False)}
+             'tms9918': build_variant('tms9918', 'LIFE3')}
     if os.path.exists(p('site', 'index.html')):
         shutil.copy(p('site', 'index.html'), p('dist', 'index.html'))
     open(p('dist', '.nojekyll'), 'w').close()
