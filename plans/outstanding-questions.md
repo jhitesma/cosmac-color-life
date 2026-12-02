@@ -83,6 +83,15 @@ so no live cell is carved out (key 0 toggles sprite visibility);
 blue/black/green/red), backdrop register R7 is a distinct frame colour.
 Work is on branch `life-3-tms9918`; emulator core committed, rest TODO.
 
+### Q-11 · LIFE-3: generation speed and fine-ramp visibility
+The ROM computes ~1.55 s per generation (64 x 48 = 4x LIFE-1's cells; LIFE-1
+is ~1.06 s/gen). The fine 15-colour ramp (key 4) uses every VDP colour, so the
+ages that match the current background (blue 4, black 1, green 12, red 6) vanish
+against it, as in Q-06.
+**Action:** decide whether to speed up COMPUTE (a showcase-worthy optimisation,
+e.g. skipping quiet rows or a table-driven neighbour count) and whether the fine
+ramp should skip the background colour.
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS
