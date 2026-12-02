@@ -4,3 +4,6 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Project memory stash (persists via the workspace bind mount; restored by post-create)
+.claude-memory/

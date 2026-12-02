@@ -5,6 +5,13 @@ set -u
 # Claude Code. The config volume (shared with other dev containers as
 # `claude-code-config`) is created root-owned; take it before anything writes.
 sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude"
+# Restore project memory stashed in the workspace. The config volume can be
+# renamed/reset between devcontainer revisions, but the workspace bind mount
+# persists, so .claude-memory/ is the durable copy. -n keeps any newer memory.
+MEMDIR="$HOME/.claude/projects/-workspaces-cosmac-color-life/memory"
+if [ -d .claude-memory ] && ls .claude-memory/*.md >/dev/null 2>&1; then
+  mkdir -p "$MEMDIR" && cp -n .claude-memory/*.md "$MEMDIR/" && echo "Memory: restored from .claude-memory/"
+fi
 # Native install: a self-updating binary in ~/.local/bin, writable by this user,
 # so auto-update works. Reinstalled on every rebuild, always the newest release.
 # Login, settings and history live in CLAUDE_CONFIG_DIR, on the volume.
