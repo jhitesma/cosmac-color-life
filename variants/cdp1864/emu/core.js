@@ -1,10 +1,11 @@
-// LIFE-1 machine: CDP1802 CPU, CDP1864 video, colour expansion board, 74C922 keypad.
+// LIFE-1 machine: CDP1802 CPU, CDP1864C video (PAL, 312-line non-interlaced), colour board, 74C922 keypad.
 // Cycle counting is in machine cycles (8 clocks). Every instruction is 2 cycles,
 // long branches/skips and NOP are 3; each DMA byte and the interrupt cycle is 1.
 const LIFE1 = (() => {
-  const CLOCK = 1760640;            // Hz: 262 lines x 14 cycles x 8 clocks x 60 fields
-  const LINE = 14, LINES = 262, FRAME = LINE * LINES;
-  const DS = 40, DL = 192;          // first displayed line, displayed lines
+  const CLOCK = 1750000;            // Hz: 1.75 MHz crystal, per the CDP1864C data sheet
+  const LINE = 14, LINES = 312, FRAME = LINE * LINES;   // 64 us lines, 50.08 Hz fields
+  const DS = 72, DL = 192;          // first displayed line, displayed lines
+  const ISR_CYCLES = 29;            // data sheet: S3 interrupt response to first DMA
   const BKG = [4, 0, 2, 1];         // 1864 background step: blue, black, green, red (bit0 R, bit1 G, bit2 B)
 
   class Machine {
@@ -30,8 +31,10 @@ const LIFE1 = (() => {
       this.ie = 1; this.q = 0; this.idle = false;
       this.disp = false; this.bg = 0;
       this.fc = 0;                // cycle within field
-      this.dmaLine = -1;          // last line whose DMA has been done
+      this.dmaNext = -1;          // cycle of the next DMA burst (locked to the interrupt)
+      this.dmaRow = 0;            // display row of that burst
       this.intDone = false;
+      this.syncErr = 0;           // events that would make a real 1864 drop sync
       this.frame.fill(8);
     }
     read(a) {
@@ -48,14 +51,19 @@ const LIFE1 = (() => {
         this.cram[lane * 256 + idx] = v & 15;
       }
     }
+    // 1864 control truth table: N0 (N1 don't care) enables; with MRD low it also steps the
+    // background; N2 with MRD high (6C) disables; N2 with MRD low (64) loads the tone latch.
     inp(n) {
-      if (n === 1) { this.disp = true; return 0xFF; }
-      if (n === 2) return this.key >= 0 ? 0xF0 | this.key : 0xFF;
+      if ((n & 5) === 1) this.disp = true;               // 69 (and 6B): enable requests
+      else if ((n & 5) === 4) this.disp = false;         // 6C (and 6E): disable requests
+      else if ((n & 5) === 5) this.syncErr++;            // illegal command for the 1864
+      if (n === 2) return this.key >= 0 ? 0xF0 | this.key : 0xFF;   // keypad, INP 2
       return 0xFF;
     }
     out(n, v) {
-      if (n === 1) this.disp = false;
-      else if (n === 4) this.bg = (this.bg + 1) & 3;
+      if ((n & 5) === 1) { this.disp = true; this.bg = (this.bg + 1) & 3; }   // 61: step background
+      else if ((n & 5) === 5) this.syncErr++;
+      // 64: tone latch (AOE is tied low, so no sound)
     }
     ef(n) {
       const line = (this.fc / LINE) | 0;
@@ -67,18 +75,20 @@ const LIFE1 = (() => {
     tick(c) {
       this.fc += c; this.total += c;
       if (this.fc >= FRAME) {
-        this.fc -= FRAME; this.dmaLine = -1; this.intDone = false;
+        if (!this.shown) this.frame.fill(8);
+        this.fc -= FRAME; this.intDone = false; this.shown = false;
         if (this.onFrame) this.onFrame();
         this.frameReady = true;
       }
     }
     // the 1864's DMA and interrupt requests, checked between instructions
+    // the 1864's interrupt and DMA requests, checked between instructions. In lock, the 1864's
+    // line timing follows the CPU, so the first burst comes exactly ISR_CYCLES after the S3 cycle.
     bus() {
       for (;;) {
-        const line = (this.fc / LINE) | 0, lc = this.fc - line * LINE;
-        if (this.disp && line >= DS && line < DS + DL && line > this.dmaLine && lc >= 2) {
-          this.dmaLine = line;
-          const y = line - DS, bgc = BKG[this.bg];
+        if (this.dmaNext >= 0 && this.total >= this.dmaNext) {
+          if (this.total > this.dmaNext) this.syncErr++;          // CPU was mid-instruction: jitter
+          const y = this.dmaRow, bgc = BKG[this.bg];
           for (let b = 0; b < 8; b++) {
             const a = this.r[0], v = this.read(a);
             this.r[0] = (a + 1) & 0xFFFF;
@@ -89,15 +99,18 @@ const LIFE1 = (() => {
             }
             this.tick(1);
           }
+          this.shown = true;
+          this.dmaRow++;
+          this.dmaNext = this.dmaRow < DL ? this.dmaNext + LINE : -1;
           continue;
         }
-        if (!this.disp && line >= DS && line < DS + DL && line > this.dmaLine) {
-          this.dmaLine = line; this.frame.fill(8, (line - DS) * 64, (line - DS + 1) * 64);
-        }
+        const line = (this.fc / LINE) | 0;
         if (this.disp && this.ie && !this.intDone && line >= DS - 2 && line < DS) {
           this.intDone = true;
           this.t = (this.x << 4) | this.p; this.p = 1; this.x = 2; this.ie = 0; this.idle = false;
-          this.tick(1); continue;
+          this.tick(1);
+          this.dmaNext = this.total + ISR_CYCLES; this.dmaRow = 0;
+          continue;
         }
         return;
       }
@@ -143,6 +156,7 @@ const LIFE1 = (() => {
         case 0xB: r[n] = (r[n] & 0x00FF) | (this.d << 8); break;
         case 0xC: {
           c = 3;
+          if (this.dmaNext >= 0 && this.dmaRow > 0) this.syncErr++;   // 3-cycle instruction in the display
           if (n === 4) break;                                   // NOP
           let t;
           switch (n) {
@@ -201,6 +215,6 @@ const LIFE1 = (() => {
       }
     }
   }
-  return { Machine, CLOCK, FRAME, DL, BKG };
+  return { Machine, CLOCK, FRAME, DL, BKG, LINE, DS };
 })();
 if (typeof module !== 'undefined') module.exports = LIFE1;

@@ -44,7 +44,7 @@ for (let g = 0; g < 40; g++) {
   if (bad >= 0) { okAll = false; console.log('mismatch gen', gen(), 'cell', bad, r[bad], nxt[bad]); break; }
 }
 const secs = (m.total - t0) / 40 / (L.CLOCK / 8);
-check(okAll, `40 generations match reference Life (${secs.toFixed(2)} s/gen at 1.76 MHz)`);
+check(okAll, `40 generations match reference Life (${secs.toFixed(2)} s/gen at 1.75 MHz)`);
 
 // 3. displayed picture matches the ages: wait for the next COMPUTE (render done) and a full field
 runUntil(() => m.r[m.p] === syms.COMPUTE);
@@ -84,5 +84,6 @@ press(1); runUntil(() => m.r[m.p] === syms.COMPUTE);
 check(gen() === 0, 'key 1 makes a new soup, counter back to 0000');
 press(0); runUntil(() => m.r[m.p] === syms.COMPUTE); check(m.ram[V + 3] === 1, 'key 0 shows the counter again');
 press(9); check(true, 'key 9 ignored without crash');
+check(m.syncErr === 0, `1864 sync rules kept: 29-cycle interrupt, no 3-cycle instruction in the display (${m.syncErr} violations)`);
 console.log(fails ? `${fails} FAILED` : 'ALL PASS', 'instructions', m.instr);
 process.exit(fails ? 1 : 0);

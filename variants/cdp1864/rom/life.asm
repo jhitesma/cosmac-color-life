@@ -1,6 +1,6 @@
 ; =====================================================================
 ;  LIFE-1  colour Life demonstration unit  --  ROM (2716, 2 KB)
-;  CDP1802 @ 1.76 MHz, CDP1864 PCG, colour expansion board, 74C922 keypad
+;  CDP1802 @ 1.75 MHz, CDP1864C (PAL, 312 lines), colour board, 74C922 keypad
 ;  Field: 32 x 24 cells, torus.  Each cell = 2 px x 8 lines, own colour.
 ; =====================================================================
 ;  Memory map
@@ -10,8 +10,10 @@
 ;   byte = cell x / 4, lane = cell x mod 4, row = cell y (0-23)
 ;   nibble: bit0 R, bit1 G, bit2 B, bit3 LIT (pixel uses this colour)
 ;  I/O
-;   INP 1  1864 display on        OUT 1  1864 display off
-;   OUT 4  1864 background step   INP 2  keypad code (74C922)
+;   INP 1  1864 display on (69)   INP 4  1864 display off (6C)
+;   OUT 1  1864 background step (61, also enables)
+;   OUT 4  1864 tone latch (64, unused)   INP 2  keypad code (74C922)
+;   N0 and N2 together are illegal for the 1864: no port 5 or 7
 ;   EF3    key held (74C922 DA)
 ;  Registers
 ;   R0 DMA pointer  R1 interrupt PC  R2 stack  R3 main PC
@@ -42,22 +44,31 @@ RESET:  LDI HIGH(START)         ; reset leaves P=0 with R0 = PC;
         SEP R3
 
 ; ---------------------------------------------------------------------
-;  1864 interrupt, once per field: point R0 at the bitmap.
-;  The 1864 then DMAs 8 bytes per line for 192 lines by itself.
+;  1864 interrupt, once per field, two lines before the picture.
+;  Follows RCA's rule (CDP1864C data sheet, Fig. 5): exactly 29 cycles
+;  from the S3 interrupt response to the first DMA, one early 3-cycle
+;  instruction among them. Then the routine holds the CPU in 2-cycle
+;  branches until the 192-line display ends, because a 3-cycle
+;  instruction during the display makes the 1864 drop sync.
 ; ---------------------------------------------------------------------
 INTX:   LDXA                    ; restore D
         RET                     ; restore X,P and re-enable interrupts
-INT:    DEC R2
-        SAV                     ; save X,P
-        DEC R2
-        STR R2                  ; save D (no DF-changing ops below)
-        LDI HIGH(BMP)
-        PHI R0
-        LDI LOW(BMP)
-        PLO R0
-        NOP                     ; hold until the 1864 drops INT
-        NOP
-        NOP
+INT:    NOP                     ;  3  program sync
+        DEC R2                  ;  5
+        SAV                     ;  7  save X,P
+        DEC R2                  ;  9
+        STR R2                  ; 11  save D (nothing below changes DF)
+        LDI HIGH(BMP)           ; 13
+        PHI R0                  ; 15
+        LDI LOW(BMP)            ; 17
+        PLO R0                  ; 19  R0 -> bitmap
+        NOP                     ; 22
+        NOP                     ; 25
+        SEX R2                  ; 27
+        SEX R2                  ; 29  first DMA follows
+DW1:    B1 DW1                  ; EF1's first pulse ends as the display starts
+DW2:    BN1 DW2                 ; wait for the pulse 4 lines before the end
+DW3:    B1 DW3                  ; and for its end: the display is over
         BR INTX
 
 ; ---------------------------------------------------------------------
@@ -100,7 +111,7 @@ SETP:   INC R5
         DEC R5
         DEC R5
         BR RETP
-K2:     OUT 4                   ; 1864 background step (R5 advances)
+K2:     OUT 1                   ; 1864 background step, code 61 (R5 advances)
         DEC R5
         BR RETP
 K3:     GLO R5

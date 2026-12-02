@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE-1 Colour Life Unit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a 1977 engineering demonstrator, warm, exact, a little proud.
+   IDEA: a self-contained colour monitor cabinet with the computer built in; the page is the unit plus its service manual.
+   PICTURE: the CRT running the emulated ROM, keypad and power switch on the cabinet's metal side panel.
+   COLOUR and TYPE: walnut cabinet, brushed-aluminium panel, RCA red accent; Archivo + Share Tech Mono.
+   LAYOUT: cabinet first, service panel (speed, registers) next, then the hardware manual and ROM listing. */
+:root{color-scheme:light dark;--bg:light-dark(#efe7da,#15110d);--ink:light-dark(#231a12,#efe5d6);--muted:light-dark(#6b5a48,#b5a48f);--line:light-dark(#d8ccb9,#2e261e);--card:light-dark(#f8f3ea,#1d1712);--wood:#5b3a22;--wood2:#3a2414;--alu1:#d9d5cc;--alu2:#b9b3a7;--red:#c8202d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:70ch}
+.mono{font-family:'Share Tech Mono',monospace}
+
+/* cabinet */
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:clamp(12px,2vw,22px);background:linear-gradient(160deg,var(--wood),var(--wood2));border-radius:26px;padding:clamp(14px,2.4vw,28px);box-shadow:0 24px 50px -22px #000b,inset 0 1px 0 #ffffff26,inset 0 -6px 0 #0004}
+.bezel{background:#111;border-radius:34px/26px;padding:clamp(10px,1.8vw,22px);box-shadow:inset 0 0 0 3px #2a2a2a,inset 0 6px 18px #000}
+.screen{position:relative;aspect-ratio:4/3;border-radius:24px/18px;overflow:hidden;background:#050605}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 60% at 28% 12%,#ffffff1c,#0000 55%),radial-gradient(130% 100% at 50% 50%,#0000 62%,#000a);box-shadow:inset 0 0 22px 6px #000c}
+.screen.flat::after{background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px),radial-gradient(120% 90% at 50% 45%,#0000 60%,#0008);box-shadow:none}
+.screen.off::after{display:none}
+.screen canvas{image-rendering:pixelated}
+.panel{background:linear-gradient(90deg,var(--alu2),var(--alu1) 30%,var(--alu2) 70%,var(--alu1));border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;color:#2a2620;box-shadow:inset 0 1px 0 #fff8,inset 0 -2px 0 #0003}
+.plate{font:900 22px/1 Archivo,sans-serif;letter-spacing:0;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2a262033;padding-bottom:10px}
+.plate small{font:500 12px Archivo,sans-serif;color:#5a5348}
+.pwr{display:flex;align-items:center;gap:12px}
+.rocker{width:54px;height:34px;border-radius:7px;border:0;background:#2a2620;position:relative;cursor:pointer;box-shadow:inset 0 2px 4px #000a}
+.rocker::before{content:"";position:absolute;left:5px;right:5px;top:5px;bottom:5px;border-radius:4px;background:linear-gradient(#4a453c,#2c2822);transition:transform .12s}
+.rocker[aria-pressed=true]::before{background:linear-gradient(#e8434f,var(--red))}
+.rocker:focus-visible,.key:focus-visible,.seg button:focus-visible{outline:3px solid #ffe600;outline-offset:2px}
+.led{width:11px;height:11px;border-radius:50%;background:#4a1515;box-shadow:inset 0 1px 2px #0008}
+.led.on{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+.pwr span{font-size:13px;color:#4a443a}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.key{min-height:48px;border:0;border-radius:8px;font:700 19px Archivo,sans-serif;background:linear-gradient(#f4efe6,#d9d0c1);color:#2a2118;box-shadow:0 4px 0 #8f8473,0 6px 10px #0005;cursor:pointer;position:relative;touch-action:none;transition:transform .05s,box-shadow .05s}
+.key small{position:absolute;left:0;right:0;bottom:3px;font:500 9.5px Archivo,sans-serif;color:#7a3b1f;line-height:1}
+.key.fn{background:linear-gradient(#e8434f,var(--red));color:#fff}
+.key.fn small{color:#ffe3e3}
+.key.down{transform:translateY(3px);box-shadow:0 1px 0 #8f8473,0 2px 4px #0006}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px #0004}
+.grill{flex:1;min-height:30px;border-radius:6px;background:repeating-linear-gradient(90deg,#0000 0 6px,#0002 6px 8px)}
+
+/* service panel */
+.svc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(14px,2.5vw,28px);margin-top:clamp(18px,3vw,30px)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font:14px 'Share Tech Mono',monospace}
+.stats span:nth-child(odd){color:var(--muted)}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;font:14px 'Share Tech Mono',monospace}
+.regs b{font-weight:400;color:var(--muted);margin-right:6px}
+.regs .hl{color:var(--red)}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+/* manual */
+.manual{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.mono,td:first-child{white-space:nowrap}
+.fig{position:relative;margin:8px 0 6px}
+.fig svg{width:100%;height:auto;display:block}
+details{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px}
+pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mono',monospace;max-height:70vh}
+.scroll{overflow-x:auto;max-width:100%}
+.sheet{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;color:#222;padding:8px;margin:8px 0 6px}
+.sheet svg{display:block}.sheet:not(.fit){max-height:85vh}.sheet.fit svg{width:100%;height:auto}
+.dn{max-width:80ch;padding-left:20px}.dn li{margin:6px 0}
+#bom td:first-child{text-align:right}#bom tr.cat td{text-align:left;font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
+.bomtools .copy{margin:0 0 10px}
+.copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
+@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.cols{grid-template-columns:minmax(0,1fr)}.grill{display:none}}
+@media(max-width:600px){#bom td:nth-child(2){white-space:normal}.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.key,.rocker::before{transition:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>LIFE-1: a colour Life machine that never was</h1>
+<p class="sub">A theoretical late-1970s demonstration unit: a CDP1802 and CDP1864 built into a colour monitor cabinet, with Conway's Life in ROM. Everything below runs on a cycle-counted emulation of that hardware, executing the real 1802 machine code. Switch it on and it starts.</p>
+
+<section class="cab" aria-label="LIFE-1 cabinet">
+  <div class="bezel"><div class="screen" id="scr"><canvas id="cv" width="960" height="720" aria-label="LIFE-1 display"></canvas></div></div>
+  <div class="panel">
+    <div class="plate">LIFE-1 <small>RCA COSMAC · colour</small></div>
+    <div class="pwr"><button class="rocker" id="pwr" aria-pressed="true" aria-label="Power"></button><div class="led on" id="led"></div><span>Power</span></div>
+    <div class="keys" id="keys"></div>
+    <div class="legend" id="legend"></div>
+    <div class="grill" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="svc" aria-label="Service panel">
+  <div class="box">
+    <h3>Service panel</h3>
+    <div class="seg" id="speed" role="group" aria-label="Emulation speed">
+      <button data-s="1" aria-pressed="true">1× real</button><button data-s="4" aria-pressed="false">4×</button><button data-s="16" aria-pressed="false">16×</button><button data-s="0" aria-pressed="false">Max</button>
+    </div>
+    <div class="seg" role="group" aria-label="Display">
+      <button id="crt" aria-pressed="true">CRT filter</button>
+    </div>
+    <div class="stats">
+      <span>Generation</span><span id="sGen">—</span>
+      <span>Rate</span><span id="sRate">—</span>
+      <span>1802 clock</span><span id="sClk">—</span>
+      <span>Instructions/s</span><span id="sIps">—</span>
+      <span>Background</span><span id="sBg">—</span>
+      <span>Mode</span><span id="sMode">—</span>
+      <span>1864 sync errors</span><span id="sSync">—</span>
+    </div>
+    <p class="note">Keyboard works too: 0–9 and A–F press the matching key. Keys 4–F are read by the ROM and reserved for later features.</p>
+  </div>
+  <div class="box">
+    <h3>CDP1802 registers <span class="mono" id="where" style="font-weight:400;color:var(--muted)"></span></h3>
+    <div class="regs" id="regs"></div>
+  </div>
+</section>
+</div></main>
+
+<section class="band manual"><div class="wrap">
+<h2>Hardware manual</h2>
+<p class="sub">The 1864 gives colour only once per 8 pixels across, which would limit a full-colour Life field to 8 cells wide. LIFE-1 adds a colour expansion board, built only from 74LS logic and 2114 RAM, that gives every 2-pixel pair its own colour. The 1864 still does the timing, DMA, interrupts, background colour and sync. This is Rev B, corrected against RCA's CDP1864C data sheet.</p>
+<div class="fig" id="diag"></div>
+<div class="cols">
+  <div>
+    <h3>Memory map</h3>
+    <table><thead><tr><th>Address</th><th>Contents</th></tr></thead><tbody>
+      <tr><td class="mono">0000–07FF</td><td>ROM, 2716</td></tr>
+      <tr><td class="mono">1000–15FF</td><td>Bitmap, 64 × 192, 8 bytes a line, read by 1864 DMA</td></tr>
+      <tr><td class="mono">1600–18FF</td><td>Cell ages now, 32 × 24</td></tr>
+      <tr><td class="mono">1900–1BFF</td><td>Cell ages next generation</td></tr>
+      <tr><td class="mono">1C00–1F73</td><td>Alive flags with wrapped borders, 34 × 26</td></tr>
+      <tr><td class="mono">1F80–1F8B</td><td>Variables: key state, counter digits, random seed</td></tr>
+      <tr><td class="mono">1FFF ↓</td><td>Stack</td></tr>
+      <tr><td class="mono">2000–2FFF</td><td>Colour RAM, write only: 2000 + row×64 + lane×8 + byte</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h3>I/O</h3>
+    <table><thead><tr><th>Line</th><th>Use</th></tr></thead><tbody>
+      <tr><td class="mono">INP 1 (69)</td><td>1864 display on: enables its interrupt and DMA requests</td></tr>
+      <tr><td class="mono">OUT 1 (61)</td><td>1864 background step: blue → black → green → red. The colour board's shadow counter steps with it</td></tr>
+      <tr><td class="mono">INP 4 (6C)</td><td>1864 display off</td></tr>
+      <tr><td class="mono">OUT 4 (64)</td><td>1864 tone latch, unused: AOE is tied low</td></tr>
+      <tr><td class="mono">INP 2 (6A)</td><td>Keypad code, low 4 bits. The 1864 ignores N1, so port 2 is free</td></tr>
+      <tr><td class="mono">EF1</td><td>1864 EF: low 4 lines before the display starts and 4 lines before it ends</td></tr>
+      <tr><td class="mono">EF3</td><td>Key held (74C922 data available)</td></tr>
+      <tr><td class="mono">INT</td><td>1864 field interrupt, two lines before the picture</td></tr>
+    </tbody></table>
+    <p class="note">N0 and N2 together are an illegal command for the 1864, so ports 5 and 7 are never used.</p>
+  </div>
+</div>
+<h3>How a frame is made</h3>
+<p style="max-width:75ch">The CDP1864C is a PAL part. With INLACE low it makes 312-line, non-interlaced fields at 50.08 Hz, with 14 machine cycles to a 64 µs line at 1.75 MHz. Two lines before the picture, it interrupts the 1802. RCA's rule is that exactly 29 cycles must pass between the interrupt response and the first DMA, one of them an early 3-cycle instruction. The ROM's interrupt routine follows that pattern from the data sheet's Fig. 5 and points R0 at the bitmap. For each of the 192 picture lines, the 1864 then takes 8 DMA cycles and reads 8 bytes (64 pixels). A 3-cycle instruction during the picture would make the 1864 skip cycles to resync, which shifts lines by 8 pixels. So the routine holds the CPU in 2-cycle branches on EF1 until the picture ends. Life runs in the other 120 lines, which is about 38% of the CPU.</p>
+<p style="max-width:75ch">While each byte goes out, the colour board uses the same address lines to read a 16-bit word from colour RAM. Address bits A3–A5 are left off, so one word covers 8 lines: one cell row. Each 4-bit lane colours one 2-pixel pair. A pixel shows its lane's colour when both the bitmap bit and the lane's LIT bit are set. Otherwise, inside the picture area, it shows the background colour. The Life field keeps every bitmap bit on, so the colour RAM alone draws the cells, and the bitmap is used only to cut the counter out of a white box. One generation of the 32 × 24 field takes about 1.1 seconds at the real clock speed.</p>
+<h3>The ROM</h3>
+<p style="max-width:75ch">On reset, the ROM seeds a random-number generator from the garbage the RAM powers up with, turns all bitmap pixels on, switches the display on and makes a 30% soup. Each generation slides 3-cell column sums along every row of the padded alive array. The cell's own state is part of that sum, so a total of 3 means alive next generation, and 4 means the cell keeps its current state. Ages go up to 16, then a 17-byte table turns age into a colour nibble. The keypad is polled once per row, between pictures. Keys 2 and 3 act straight away. Key 0 or 1 stops the generation in progress and redraws, so the counter appears or disappears within a fraction of a second. Key 3's colour change waits for the next generation, because the table is only read when the field is redrawn.</p>
+<h2 style="margin-top:40px">Schematic</h2>
+<p style="max-width:75ch">The schematic has four sheets, drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol. Sheet 4 shows the decoupling: a 0.1 µF capacitor at every IC supply pin.</p>
+<div class="seg" id="sheets" role="group" aria-label="Schematic sheet"></div>
+<div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
+<div class="sheet scroll" id="sheet"></div>
+<h3>Design notes</h3>
+<ul class="dn">
+<li>Rev B follows the CDP1864C data sheet. /CLK IN takes the 1802's XTAL pin, as the data sheet shows. INLACE is low, for 312 lines non-interlaced. ALT is an output, used only by PAL colour encoders, so it is left open: Rev A had it shorted to ground. EVS is held low, and /CON is tied low so colour is enabled from reset.</li>
+<li>The 1864's R, G and B DATA inputs are tied high, so every foreground pixel comes out white. No background colour is white, so U31 detects a pixel by ANDing the 1864's RED, GREEN and BLUE outputs.</li>
+<li>The Life field keeps every bitmap pixel on, so the 1864 never shows its own background there. U32 and U33 keep a shadow copy of the background colour. U7 decodes the same terms the 1864 uses to step its background, MRD low with N0 high and N2 low, so the two counters can't drift apart.</li>
+<li>Blanking: the 1864 holds /BCKGND high and blanks its RGB outputs during retrace. ACT (a pixel is on, or /BCKGND is low) is true only inside the picture, and the background path is gated by ACT, so the RGB lines are black during blanking.</li>
+<li>Colour timing uses two latch stages. U26 and U27 catch the colour word at the end of TPB in each DMA cycle. U40 and U41 copy it when the pixel counter's QC rises, which is set by JP1 to fall on the byte boundary on screen. The lane mux inputs are rotated two lanes to match. JP1 is the only timing adjustment, and it is set at bring-up because the 1864's output delay isn't given in the data sheet.</li>
+<li>Colour RAM writes: the 74LS244 write buffers are enabled for the whole write cycle, and the RAM selects only while MWR is low. Data is still being driven when write ends, so there is no hold-time race.</li>
+<li>Logic levels: the data bus pull-ups are 10 kΩ to keep the load on the CMOS 1802 low. EF3 comes from a CD4049, a CMOS buffer, so it reaches the 1802's 3.5 V input threshold.</li>
+<li>Video: 220 Ω for foreground and 470 Ω for background into the monitor's 75 Ω inputs. That gives roughly 0.6 V and 0.35 V, using typical 74LS output figures, so trim the monitor's drive controls at bring-up. RCA's own composite network (Fig. 8) mixes the 1864's outputs with plain resistors in the same way.</li>
+<li>Decoupling, drawn on sheet 4: a 0.1 µF ceramic at every IC supply pin (both supply pins on the 1802), 10 µF tantalums at the RAM array and on the colour board, and 100 µF at the regulator. Supply current is about 1.2 A, mostly the twelve 2114s, so U38 is a 3 A LM323K.</li>
+</ul>
+<h2 style="margin-top:40px">Bill of materials</h2>
+<div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
+<div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
+<details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
+<p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts, the 1864's PAL timing, control codes and sync rules from its data sheet (the emulator counts any rule violation), colour board and keypad as described above.</p>
+</div></section>
+
+<script>
+%%CORE%%
+</script>
+<script>
+{
+const ROM=%%ROM%%;
+const SYMS=%%SYMS%%;
+const LISTING=%%LISTING%%;
+const $=id=>document.getElementById(id);
+const m=new LIFE1.Machine(ROM);
+const W=64,H=LIFE1.DL,N=W*H;
+// foreground (bit0 R, bit1 G, bit2 B) and half-level backgrounds
+const FG=[[0,0,0],[224,0,0],[0,210,0],[232,232,0],[0,40,230],[200,0,216],[0,216,216],[242,242,242]];
+const BG=[[0,0,0],[124,0,0],[0,106,0],[0,0,0],[0,16,168],[0,0,0],[0,0,0],[0,0,0]];
+const BGN={4:'blue',0:'black',2:'green',1:'red'};
+
+// ---- keypad
+const LAY=[1,2,3,12,4,5,6,13,7,8,9,14,10,0,11,15];
+const LBL={0:'counter',1:'new soup',2:'bkg',3:'colour'};
+$('keys').innerHTML=LAY.map(k=>`<button class="key${LBL[k]?' fn':''}" data-k="${k}" aria-label="Key ${k.toString(16).toUpperCase()}${LBL[k]?': '+LBL[k]:''}">${k.toString(16).toUpperCase()}${LBL[k]?`<small>${LBL[k]}</small>`:''}</button>`).join('');
+const AGES=[['#00d200','1'],['#e8e800','2'],['#e00000','3–4'],['#c800d8','5–8'],['#00d8d8','9–15'],['#f2f2f2','16+']];
+$('legend').innerHTML=AGES.map(a=>`<div><i style="background:${a[0]}"></i>Age ${a[1]}</div>`).join('');
+let held=-1,downAt=0,relT=0;
+function keyDown(k){clearTimeout(relT);const busy=m.key>=0;held=k;downAt=performance.now();
+  if(busy){m.key=-1;setTimeout(()=>{if(held===k)m.key=k;},60);}else m.key=k;
+  document.querySelectorAll('.key').forEach(b=>b.classList.toggle('down',+b.dataset.k===k));}
+function keyUp(){const wait=Math.max(0,90-(performance.now()-downAt));   // the 74C922 needs a real press
+  relT=setTimeout(()=>{held=-1;m.key=-1;document.querySelectorAll('.key.down').forEach(b=>b.classList.remove('down'));},wait);}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);keyDown(+b.dataset.k);});
+$('keys').addEventListener('pointerup',keyUp);$('keys').addEventListener('pointercancel',keyUp);
+$('keys').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.key')&&!e.repeat){e.preventDefault();keyDown(+e.target.closest('.key').dataset.k);}});
+$('keys').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')keyUp();});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,textarea,.key'))return;
+  if(/^[0-9a-fA-F]$/.test(e.key)){keyDown(parseInt(e.key,16));e.preventDefault();}});
+addEventListener('keyup',e=>{if(/^[0-9a-fA-F]$/.test(e.key))keyUp();});
+
+// ---- speed, power, CRT
+let speed=1,crtOn=true,pwr=0,on=true;
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;
+  $('speed').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+function power(v){on=v;$('pwr').setAttribute('aria-pressed',v);$('led').classList.toggle('on',v);
+  if(v)m.powerOn();else m.powerOff();}
+$('pwr').addEventListener('click',()=>power(!on));
+
+// ---- CRT renderer
+const cv=$('cv'),scr=$('scr');
+const glow=new Float32Array(N*3),out=new Uint8Array(N*4);
+const off=document.createElement('canvas');off.width=W;off.height=H;
+const ox=off.getContext('2d'),oimg=ox.createImageData(W,H);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=true;return x;};
+const sx=mk(512,768),b1=mk(32,96),b2=mk(12,36);
+const VS=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;
+uniform sampler2D tA,tB,tC;uniform vec2 res;uniform float time,on,pw;varying vec2 v;
+vec2 curve(vec2 uv){uv=uv*2.-1.;vec2 o=abs(uv.yx)/vec2(4.2,3.4);uv+=uv*o*o;return uv*.5+.5;}
+vec3 S(sampler2D t,vec2 uv){return pow(texture2D(t,vec2(uv.x,1.-uv.y)).rgb,vec3(2.2));}
+float hash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  if(on<.5){gl_FragColor=vec4(texture2D(tA,vec2(v.x,1.-v.y)).rgb*pw,1.);return;}
+  vec2 uv=curve(v);
+  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  vec2 ca=(uv-.5)*vec2(.004,.002);
+  vec3 c=vec3(S(tA,uv+ca).r,S(tA,uv).g,S(tA,uv-ca).b);
+  vec3 b=.65*S(tB,uv)+.35*S(tC,uv);
+  float lum=dot(c,vec3(.3,.59,.11));
+  float s=abs(sin(uv.y*192.*3.14159));
+  float scan=mix(.5,1.,pow(s,mix(1.4,.4,clamp(lum*1.5,0.,1.))));
+  c=c*scan*1.3+b*.5;
+  if(res.x>520.){float m=mod(gl_FragCoord.x,3.);
+    c*=(m<1.?vec3(1.,.82,.82):m<2.?vec3(.82,1.,.82):vec3(.82,.82,1.))*1.1;}
+  vec2 e=uv*(1.-uv);c*=pow(clamp(e.x*e.y*18.,0.,1.),.22);
+  c*=1.+.016*sin(time*62.8)+.008*sin(time*7.3);
+  c*=pw;
+  c=pow(max(c,0.),vec3(1./2.2));
+  c+=(hash(gl_FragCoord.xy+fract(time)*91.)-.5)*.03+vec3(.01,.014,.012)*pw;
+  gl_FragColor=vec4(c,1.);}`;
+let gl=null,U={},tx;
+try{
+  gl=cv.getContext('webgl',{antialias:false});
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw 'link';
+  gl.useProgram(pr);
+  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  tx=['tA','tB','tC'].map((n,u)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(pr,n),u);return t;});
+  for(const n of ['res','time','on','pw'])U[n]=gl.getUniformLocation(pr,n);
+}catch(err){gl=null;}
+const cx=gl?null:cv.getContext('2d');
+if(!gl)scr.classList.add('flat');
+const sizer=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.max(64,Math.round(scr.clientWidth*d));cv.height=Math.max(48,Math.round(scr.clientHeight*d));});
+sizer.observe(scr);
+$('crt').addEventListener('click',e=>{crtOn=!crtOn;e.currentTarget.setAttribute('aria-pressed',crtOn);
+  scr.classList.toggle('off',!crtOn);if(!gl)scr.classList.toggle('flat',crtOn);});
+
+function present(dt,t){
+  const f=m.frame,k=crtOn?Math.pow(.55,dt/16.7):0,up=crtOn?1-Math.pow(.08,dt/16.7):1;
+  for(let i=0,j=0;i<N;i++,j+=3){
+    const v=f[i],c=v===8?FG[0]:v&16?BG[v&7]:FG[v&7],o=i*4;
+    for(let q=0;q<3;q++){const tg=c[q],g=glow[j+q];glow[j+q]=tg>=g?g+(tg-g)*up:g*k+tg*(1-k);out[o+q]=glow[j+q];}
+    out[o+3]=255;}
+  oimg.data.set(out);ox.putImageData(oimg,0,0);
+  if(gl){
+    sx.imageSmoothingEnabled=false;sx.drawImage(off,0,0,512,768);
+    b1.drawImage(off,0,0,32,96);b2.drawImage(b1.canvas,0,0,12,36);
+    [sx.canvas,b1.canvas,b2.canvas].forEach((c,u)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,tx[u]);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);});
+    gl.viewport(0,0,cv.width,cv.height);
+    gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.time,t/1000);gl.uniform1f(U.on,crtOn?1:0);gl.uniform1f(U.pw,pwr);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }else{cx.imageSmoothingEnabled=false;cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);cx.globalAlpha=pwr;cx.drawImage(off,0,0,cv.width,cv.height);}
+}
+
+// ---- service panel
+const ROUT=[['RESET','RESET'],['INT','INTX'],['POLL','POLLX'],['START','START'],['LOOP','LOOP'],['SOUP','SOUP'],['COPY','COPY'],['RENDER','RENDER'],['COUNTER','COUNTER'],['COMPUTE','COMPUTE']].map(([n,l])=>[n,SYMS[l]]).sort((a,b)=>a[1]-b[1]);
+const where=pc=>{let r='';for(const [n,a] of ROUT)if(pc>=a)r=n;return pc<0x800?r:'';};
+const hx=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
+let lastGenT=performance.now(),lastGenCount=0,genRate=0,lastInstr=0,lastStatT=performance.now(),ips=0;
+const genVal=()=>{const r=m.ram;return r[0xF85]*1000+r[0xF86]*100+r[0xF87]*10+r[0xF88];};
+let prevGen=-1;
+function stats(now){
+  if(!m.powered){$('sGen').textContent='—';$('regs').innerHTML='';$('where').textContent='power off';return;}
+  const g=genVal();
+  if(g!==prevGen){const d=(g-prevGen+10000)%10000;if(prevGen>=0&&d<500)lastGenCount+=d;prevGen=g;}
+  const dt=(now-lastStatT)/1000;
+  if(dt>=1){genRate=lastGenCount/dt;lastGenCount=0;ips=(m.instr-lastInstr)/dt;lastInstr=m.instr;lastStatT=now;}
+  $('sGen').textContent=String(g).padStart(4,'0')+(m.ram[0xF83]?'':' (hidden on screen)');
+  $('sRate').textContent=genRate?genRate.toFixed(2)+' gen/s':'—';
+  $('sClk').textContent=speed?(LIFE1.CLOCK*speed/1e6).toFixed(2)+' MHz'+(speed>1?' (sped up)':''):'as fast as possible';
+  $('sIps').textContent=Math.round(ips).toLocaleString();
+  $('sBg').textContent=BGN[LIFE1.BKG[m.bg]];
+  $('sMode').textContent=m.ram[0xF84]?'no colour':'colour';
+  $('sSync').textContent=m.syncErr===0?'0 (in lock)':String(m.syncErr);
+  const r=m.r,pc=r[m.p];
+  let h='';for(let i=0;i<16;i++)h+=`<div class="${i===m.p?'hl':''}"><b>R${hx(i,1)}</b>${hx(r[i],4)}</div>`;
+  h+=`<div><b>D</b>${hx(m.d,2)}</div><div><b>DF</b>${m.df}</div><div><b>P</b>${hx(m.p,1)}</div><div><b>X</b>${hx(m.x,1)}</div>`;
+  h+=`<div><b>T</b>${hx(m.t,2)}</div><div><b>IE</b>${m.ie}</div><div><b>Q</b>${m.q}</div><div><b>EF3</b>${m.key>=0?1:0}</div>`;
+  $('regs').innerHTML=h;$('where').textContent='· in '+(where(pc)||'?');
+}
+
+// ---- main loop
+let last=performance.now(),statT=0,owe=0;
+const CPS=LIFE1.CLOCK/8;
+function loop(t){
+  const dt=Math.min(t-last,100);last=t;
+  pwr+=((on?1:0)-pwr)*(1-Math.pow(on?.93:.8,dt/16.7));
+  if(m.powered){
+    if(speed){owe+=dt/1000*CPS*speed;const n=Math.floor(owe);owe-=n;m.run(n);}
+    else{const t0=performance.now();do m.run(LIFE1.FRAME*4);while(performance.now()-t0<11);}
+  }
+  present(dt,t);
+  if(t-statT>120){statT=t;stats(t);}
+  requestAnimationFrame(loop);
+}
+// manual
+$('romsize').textContent=%%USED%%;
+$('lst').textContent=LISTING;
+$('cpy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(LISTING);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked: select the text instead';}});
+const SCH=%%SCHEM%%;
+let cur=0;
+$('sheets').innerHTML=SCH.titles.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${t.replace(/^Sheet (\d): /,'$1 · ')}</button>`).join('');
+const showSheet=i=>{cur=i;$('sheet').innerHTML=SCH.svgs[i];$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));};
+$('sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showSheet(+b.dataset.i);});
+$('sheet').classList.add('fit');
+$('fit').addEventListener('click',e=>{const f=$('sheet').classList.toggle('fit');e.currentTarget.setAttribute('aria-pressed',f);});
+showSheet(0);
+const CAT=r=>/^U/.test(r)?'Integrated circuits':/^(Y|D)\d/.test(r)?'Other semiconductors':/^R/.test(r)?'Resistors':/^C/.test(r)?'Capacitors':'Connectors, switches and hardware';
+const ORDER=['Integrated circuits','Other semiconductors','Resistors','Capacitors','Connectors, switches and hardware'];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let bh='';for(const c of ORDER){const rows=SCH.bom.filter(r=>CAT(r.refs)===c);if(!rows.length)continue;
+  bh+=`<tr class="cat"><td colspan="4">${c}</td></tr>`+rows.map(r=>`<tr><td>${r.qty}</td><td class="mono">${esc(r.refs)}</td><td>${esc(r.part)}</td><td>${esc(r.desc)}</td></tr>`).join('');}
+$('bom').tBodies[0].innerHTML=bh;
+const csv=['Qty,Reference,Part,Description',...ORDER.flatMap(c=>SCH.bom.filter(r=>CAT(r.refs)===c)).map(r=>[r.qty,r.refs,r.part,r.desc].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+$('cpybom').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+$('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
+$('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+$('diag').innerHTML=`<svg viewBox="0 0 900 270" role="img" aria-label="Block diagram: 1802, ROM, RAM, keypad on the bus; 1864 and the colour board feed the CRT">
+<style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--red);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--red);stroke-width:2;fill:none}</style>
+<line class="ln" x1="40" y1="135" x2="610" y2="135"/><text class="s" x="402" y="127">address + data bus</text>
+<rect class="bx" x="40" y="20" width="130" height="70" rx="8"/><text class="t" x="56" y="50">CDP1802</text><text class="s" x="56" y="72">CPU, 1.75 MHz</text>
+<rect class="bx" x="190" y="20" width="120" height="70" rx="8"/><text class="t" x="206" y="50">2716 ROM</text><text class="s" x="206" y="72">Life program</text>
+<rect class="bx" x="330" y="20" width="120" height="70" rx="8"/><text class="t" x="346" y="50">2114 × 8</text><text class="s" x="346" y="72">4 KB RAM</text>
+<rect class="bx" x="40" y="180" width="130" height="70" rx="8"/><text class="t" x="56" y="210">MM74C922</text><text class="s" x="56" y="232">hex keypad, EF3</text>
+<rect class="bx" x="250" y="180" width="140" height="70" rx="8"/><text class="t" x="266" y="210">CDP1864</text><text class="s" x="266" y="232">PAL video, DMA, INT</text>
+<rect class="ac" x="470" y="180" width="160" height="70" rx="8"/><text class="t" x="486" y="210">Colour board</text><text class="s" x="486" y="232">2114 × 4, 74LS logic</text>
+<rect class="bx" x="720" y="95" width="150" height="90" rx="14"/><text class="t" x="740" y="135">Colour CRT</text><text class="s" x="740" y="158">RGB + sync</text>
+<path class="ln" d="M105 90V135M250 90V135M390 90V135M105 135V180M320 135V180"/><path class="lr" d="M550 135V180"/>
+<path class="ln" d="M390 215H470"/><text class="s" x="398" y="207">pixel, bkg</text>
+<path class="lr" d="M630 215H690V160H720"/><path class="ln" d="M320 250V262H700V175H720"/><text class="s" x="660" y="255">sync</text>
+</svg>`;
+power(true);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
