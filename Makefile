@@ -27,3 +27,14 @@ clean:
 .PHONY: serve
 serve: site
 	$(PY) -m http.server -d dist 8000
+
+# Report the toolchain versions (ROM/emulator and PCB tools)
+.PHONY: tools
+tools:
+	@echo "python3:     $$($(PY) --version 2>&1)"
+	@echo "node:        $$($(NODE) --version 2>&1)"
+	@echo "kicad-cli:   $$(kicad-cli version 2>/dev/null || echo 'not installed')"
+	@echo "pcbnew:      $$($(PY) -c 'import pcbnew; print(pcbnew.Version())' 2>/dev/null || echo 'not importable')"
+	@echo "java:        $$(java -version 2>&1 | grep -i version | head -n1 || echo not installed)"
+	@echo "freerouting: $$(test -f $$HOME/.local/share/freerouting/freerouting.jar && echo installed || echo 'not installed')"
+	@echo "claude:      $$(claude --version 2>/dev/null || echo 'not installed')"

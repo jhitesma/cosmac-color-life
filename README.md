@@ -27,13 +27,21 @@ Keys 4–F are read and reserved for future features such as starting patterns.
 
 ## Building
 
-Open the repo in its dev container (VS Code or Codespaces), or install
-Python 3.10+ and Node 20, then:
+The dev container (VS Code with the Dev Containers extension, or GitHub
+Codespaces) has everything: Python, Node 20, KiCad 10 with its libraries and
+`kicad-cli`, Java and the Freerouting autorouter, a browser desktop on port
+6080 for the KiCad GUI (password `vscode`), and Claude Code. The first build
+takes a while because of KiCad. Run `claude` in the terminal and log in once;
+the login is kept in a volume across rebuilds.
+
+Without the container, install Python 3.10+ and Node 20 for the ROM, emulator
+and site work, then:
 
 ```sh
 make test    # assemble the ROM, check the netlist, run the emulator tests
 make site    # build the Pages site into dist/
 make serve   # preview it on http://localhost:8000
+make tools   # show toolchain versions
 ```
 
 ## Layout

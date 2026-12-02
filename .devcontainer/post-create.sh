@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Runs once when the dev container is created.
+set -u
+
+# The Claude Code config volume is created root-owned on first use.
+sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude" 2>/dev/null || true
+
+# Freerouting (KiCad autorouter): fetch the latest release jar and add a
+# `freerouting` command. Non-fatal: the rest of the toolchain works without it.
+FR_DIR="$HOME/.local/share/freerouting"
+mkdir -p "$FR_DIR" "$HOME/.local/bin"
+url=$(curl -fsSL https://api.github.com/repos/freerouting/freerouting/releases/latest \
+      | jq -r '.assets[].browser_download_url | select(test("freerouting-[0-9.]+\\.jar$"))' | head -n1)
+if [ -n "${url:-}" ] && curl -fsSL "$url" -o "$FR_DIR/freerouting.jar"; then
+  printf '#!/bin/sh\nexec java -jar "%s/freerouting.jar" "$@"\n' "$FR_DIR" > "$HOME/.local/bin/freerouting"
+  chmod +x "$HOME/.local/bin/freerouting"
+  echo "Freerouting: $(basename "$url")"
+else
+  echo "Freerouting: download failed; get the jar from https://github.com/freerouting/freerouting/releases"
+fi
+
+# Build and test everything once so the container starts in a known-good state.
+make all
+
+echo
+make tools
