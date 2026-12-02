@@ -15,6 +15,10 @@ build in VS Code is the real test.
 **Action:** rebuild in VS Code and run `make tools`; fix anything that fails.
 Consider a CI job that builds the container on changes to `.devcontainer/`.
 **Until resolved:** treat the PCB toolchain as unverified.
+**Progress 2026-12-02:** the container built and `make tools` reported every
+tool present (KiCad 10.0.8, pcbnew 10.0.8, Temurin 25, Freerouting installed,
+Claude Code 2.1.197). Rebuilding now to adopt the native self-updating Claude
+Code install; re-run `make tools` after the rebuild to confirm.
 
 ## 🟠 Before building hardware
 
@@ -55,6 +59,27 @@ a cell colour.
 Self-contained unit (CPU, ROM, RAM, TMS9918A, keypad interface on one board)
 or an 1802/Mini bus card like dmadole's 1802-Mini-9918-Video?
 **Action:** decide before laying out the board.
+**Decided/Resolved 2026-12-02:** self-contained single-board unit in a cabinet
+like LIFE-1 (CDP1802, 2716 ROM, 62256 RAM, TMS9918A with 8x TMS4116 VRAM, 74C922
+keypad), using dmadole's card only as the VDP-interfacing *reference*. The
+hardware is authored as `hw/schem.py` (SVG sheets + BOM + connectivity check,
+web-integrated exactly like LIFE-1) for this phase; the KiCad routed PCB is a
+separate later phase (see Q-10).
+
+### Q-10 · LIFE-3: build scope and 9918A showcase features
+**Decided/Resolved 2026-12-02:** build the software stack first (ROM, cycle-
+counted emulator, tests, web page, `hw/schem.py` netlist, site integration);
+KiCad schematic + Freerouting PCB come later. The emulator is autonomous-VDP
+(no DMA, no 1864-style sync rules); it counts illegal VDP register writes in
+`vdpErr` (tests require 0), mirroring LIFE-1's `syncErr`. Showcase features, all
+chosen to "drive the TMS like a 1980 demo coder with modern knowledge":
+(1) fine 15-colour age ramp, each age 1-15 a distinct hue, on reserved **key 4**
+(default keeps the 6-bucket rule so "the rules all three follow" holds);
+(2) generation counter drawn with **hardware sprites** floating over the field,
+so no live cell is carved out (key 0 toggles sprite visibility);
+(3) **coloured border frame** — dead cells are opaque background (key 2 cycles
+blue/black/green/red), backdrop register R7 is a distinct frame colour.
+Work is on branch `life-3-tms9918`; emulator core committed, rest TODO.
 
 ## ⚪ Minor
 
