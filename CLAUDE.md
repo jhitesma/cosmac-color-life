@@ -13,11 +13,13 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - `make shots` builds the site and screenshots every page (desktop + phone) into
   `build/shots/` with headless Chromium; fails on page errors or sideways scroll.
   Use it to check web changes by eye.
-- `make pcb` (LIFE-3, needs KiCad + Freerouting) places the board from the
-  netlist, autoroutes it, pours ground, checks every pad against the netlist
-  and runs DRC (fails on any error), then writes the Gerber zip and three
-  KiCad 3D renders (models fetched on demand by `tools/fetch_3dmodels.py`)
-  into `variants/tms9918/hw/pcb/`, which the site build copies to the page. Routing is not deterministic: commit the
+- `make pcb` / `make pcb-single` (LIFE-3, need KiCad + Freerouting) run
+  `variants/tms9918/hw/make_pcb.sh`: place from the netlist, autoroute, pour
+  ground, check every pad against the netlist, DRC (fails on any error), then
+  fab files and KiCad 3D renders (models fetched by `tools/fetch_3dmodels.py`).
+  `pcb` is the two-sided board in `hw/pcb/` (shown on the page); `pcb-single`
+  the single-sided home-etch board with wire jumpers in `hw/pcb-single/`.
+  Period design rules: 0.8 mm signal, 1.5 mm power, 0.5 mm clearance. Routing is not deterministic: commit the
   `variants/tms9918/hw/pcb/` result you keep.
 - `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
   Playwright).

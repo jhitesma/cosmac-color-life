@@ -111,6 +111,17 @@ working card, not analysed against the 4464's late-write timing).
 (e.g. `life3-rev-a`), and possibly LIFE-1's renamed for symmetry.
 **Action:** choose a naming scheme before tagging LIFE-3 Rev A.
 
+### Q-16 · LIFE-3 PCB: single-sided home-etch version
+**Decided 2026-12-02 (user):** period design rules for a home etcher (thick
+tracks, big pads); board size is not a constraint; ship a two-sided board with
+those rules now and keep working on a single-sided board with a reasonable
+number of wire jumpers. Connectors split: J1 power (KK 2-pin), J3 composite
+video (RCA, our own footprint and model from Same Sky's RCJ-04 sheet), J2
+keypad (KK 8-pin), all on the right edge.
+**Progress 2026-12-02:** two-sided board, 258 × 181 mm, 157 vias, DRC clean.
+Single-sided routes completely but with ~135 jumpers, many long; next: pin
+and gate swapping (swap_opt.py) and per-layer cost to keep jumpers short.
+
 ### Q-15 · LIFE-3 PCB: first routed board, refinements open
 **Progress 2026-12-02:** `make pcb` gives a 202 × 120 mm 2-layer through-hole
 board, fully routed by Freerouting (0 unconnected), GND poured both layers,

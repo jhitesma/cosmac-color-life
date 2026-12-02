@@ -57,7 +57,8 @@ TYPES = {
  '7805': T([(1,'IN'),(2,'GND')],[(3,'OUT')],''),
  'NPN': T([(2,'B')],[(3,'C'),(1,'E')],''),
  '2PIN': T([(1,'1')],[(2,'2')],''),
- 'CONN4': T([(1,'1'),(2,'2'),(3,'3'),(4,'4')],[],''),
+ 'CONN2': T([(1,'1'),(2,'2')],[],''),
+ 'RCA': T([(1,'PIN')],[(2,'SLEEVE')],''),
  'CONN8': T([(1,'1'),(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8')],[],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
@@ -132,6 +133,7 @@ part('R2', '2PIN', '470 Ω', 'COMVID pull-down (TI: source-follower output)', {1
 part('Q1', 'NPN', '2N3904', 'Video emitter follower', {2:'VCOMP', 3:'+5V', 1:'VEMIT'})
 part('R3', '2PIN', '470 Ω', 'Emitter load', {1:'VEMIT', 2:'GND'})
 part('R4', '2PIN', '75 Ω', 'Video source termination: about 1 V p-p into the monitor\'s 75 Ω', {1:'VEMIT', 2:'VIDEO'})
+part('J3', 'RCA', 'RCJ-044', 'RCA jack, right angle, yellow: composite video out at the board edge (Same Sky RCJ-044)', {1:'VIDEO', 2:'GND'})
 
 # ---------------- sheet 4: keypad, power, monitor ----------------
 part('U14', 'MM74C922', 'MM74C922N', '16-key encoder with debounce; outputs enabled by INP 1', {
@@ -139,13 +141,13 @@ part('U14', 'MM74C922', 'MM74C922N', '16-key encoder with debounce; outputs enab
   17:BUS[0], 16:BUS[1], 15:BUS[2], 14:BUS[3], 12:'KDA'})
 part('C4', '2PIN', '0.1 µF', 'Keypad scan oscillator', {1:'KOSC', 2:'GND'})
 part('C5', '2PIN', '1 µF', 'Key-bounce mask', {1:'KKBM', 2:'GND'})
-part('J2', 'CONN8', '8-pin header', 'To front-panel keypad SW1–SW16 (key k at row k÷4, column k mod 4)', {
+part('J2', 'CONN8', 'Molex KK 8-pin', 'Keypad, board edge: ribbon to front-panel SW1–SW16 (key k at row k÷4, column k mod 4)', {
   1:'KY1', 2:'KY2', 3:'KY3', 4:'KY4', 5:'KX1', 6:'KX2', 7:'KX3', 8:'KX4'})
 part('U15', '7805', 'µA7805C', '+5 V 1 A regulator, TO-220 on a heatsink', {1:'+9V', 2:'GND', 3:'+5V'})
 part('C6', '2PIN', '0.33 µF', 'Regulator input (data sheet value)', {1:'+9V', 2:'GND'})
 part('C7', '2PIN', '100 µF 10 V', 'Bulk decoupling, +5 V', {1:'+5V', 2:'GND'})
-part('J1', 'CONN4', '4-pin 0.156" header', 'To monitor chassis: 1 +9V, 2 GND, 3 composite video, 4 video ground', {
-  1:'+9V', 2:'GND', 3:'VIDEO', 4:'GND'})
+part('J1', 'CONN2', 'Molex KK 2-pin', 'Power in, board edge: 1 +9 V, 2 GND, from the monitor chassis\' low-voltage winding', {
+  1:'+9V', 2:'GND'})
 
 BYP = []
 _n = 10
@@ -161,7 +163,7 @@ BYP += [('C8', 'VDP/VRAM bulk'), ('C9', 'CPU bulk'), ('C7', 'U15 out')]
 SHEETS = [
   ('1', 'CPU, clock and reset', [['U1'], ['U10', 'R1', 'C1', 'D1', 'SW17', 'RN1', 'RN2']]),
   ('2', 'Address latch, ROM, RAM and I/O decoding', [['U4', 'U3'], ['U5', 'U6'], ['U7', 'U8']]),
-  ('3', 'Video: TMS9918A, VRAM and output', [['U2', 'Y1', 'C2', 'C3'], ['U11', 'U12', 'U13'], ['U9', 'R2', 'Q1', 'R3', 'R4']]),
+  ('3', 'Video: TMS9918A, VRAM and output', [['U2', 'Y1', 'C2', 'C3'], ['U11', 'U12', 'U13'], ['U9', 'R2', 'Q1', 'R3', 'R4', 'J3']]),
   ('4', 'Keypad, power, decoupling and monitor connector', [['U14', 'C4', 'C5'], ['J2', 'U15', 'C6', 'J1']]),
 ]
 POWER_NETS = ('+5V', 'GND', '+9V')
@@ -330,7 +332,7 @@ def bom():
         rows.append(dict(qty=sizes[n], refs='—', part=f'{n}-pin DIP socket', desc='Low-profile socket'))
     rows += [dict(qty=16, refs='SW1–SW16', part='Key switch', desc='Front-panel keypad, keycaps 0–F (COSMAC layout)'),
              dict(qty=1, refs='—', part='Heatsink', desc='TO-220 clip-on, for U15'),
-             dict(qty=1, refs='—', part='Monitor chassis', desc='13" NTSC colour monitor (15.734 kHz, 59.94 Hz) with composite video input into 75 Ω, +9 V 1 A low-voltage winding'),
+             dict(qty=1, refs='—', part='Monitor chassis', desc='13" NTSC colour monitor (15.734 kHz, 59.94 Hz) with a 75 Ω composite video input (RCA), +9 V 1 A low-voltage winding'),
              dict(qty=1, refs='—', part='PCB', desc='Double-sided logic board, mounts behind the side panel')]
     return rows
 

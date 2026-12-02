@@ -240,8 +240,8 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <li>Clock: the 1802 runs from the VDP's 3.58 MHz CPUCLK output, halved by U10 to 1.79 MHz, so one crystal (Y1, 10.738635 MHz with TI's 33 pF load capacitors) times the whole machine. The 1802 is fully static, so it doesn't matter if CPUCLK pauses while the VDP is held in reset.</li>
 <li>VRAM: the 4464 shares one pin for data in and out, and the VDP writes on its AD bus and reads on its RD bus. U13 copies AD onto the RAMs' DQ lines while R/W is low, and /G, the RAMs' output enable, is R/W inverted, so the RAMs and U13 never drive DQ together. This is the arrangement on dmadole's card, built and working.</li>
 <li>Keypad: U14's outputs are enabled only during the INP 1 memory-write window, decoded by U6 from N0, N1 and /MWR. Its DA output is inverted by U8 to make the active-low EF3.</li>
-<li>Video: COMVID is a source follower and needs a pull-down to ground. R2 is 470 Ω, as on TI's own demo board, which gives about 1.9 V peak to peak. Q1 buffers it, and R4 back-terminates it, giving roughly 1 V into the monitor's 75 Ω input. These levels are calculated, not measured.</li>
-<li>Power: the VDP draws up to 250 mA, the two DRAMs about 50 mA each, the NMOS 2716 up to 100 mA, and the rest under 100 mA: roughly 0.55 A in all. A 7805 on a clip-on heatsink, fed from the monitor chassis' +9 V winding, dissipates about 2 W. Unlike 4116s, the 4464s need no +12 V or −5 V.</li>
+<li>Video: COMVID is a source follower and needs a pull-down to ground. R2 is 470 Ω, as on TI's own demo board, which gives about 1.9 V peak to peak. Q1 buffers it, and R4 back-terminates it, giving roughly 1 V into the monitor's 75 Ω input through J3, an RCA jack at the board edge. These levels are calculated, not measured.</li>
+<li>Power: the VDP draws up to 250 mA, the two DRAMs about 50 mA each, the NMOS 2716 up to 100 mA, and the rest under 100 mA: roughly 0.55 A in all. A 7805 on a clip-on heatsink, fed through J1 from the monitor chassis' +9 V winding, dissipates about 2 W. Unlike 4116s, the 4464s need no +12 V or −5 V.</li>
 </ul>
 <h2 style="margin-top:40px">Bill of materials</h2>
 <div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
@@ -249,12 +249,14 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
 </div>
 <h2 style="margin-top:40px">The board</h2>
-<p style="max-width:75ch">A 202 × 120 mm two-layer board, through-hole throughout, with every IC in a socket. It is laid out and routed from the same netlist as the schematic: the script places the parts by function (CPU and memory along the top, glue logic in the middle, VRAM, VDP and bus buffer along the bottom, power and video at the right edge), Freerouting routes it, and ground is poured on both layers. A check confirms that every pad carries the schematic's net, and KiCad's design-rule check passes with no errors. These are KiCad's own 3D renders.</p>
+<p style="max-width:75ch" id="boardtext"></p>
+<table style="max-width:75ch" id="boardfacts"><tbody></tbody></table>
+<p class="note" style="max-width:75ch">Connections at the right edge: J1 power in (+9 V from the monitor chassis), J3 composite video out (RCA, yellow), J2 keypad (8-way, to the front panel). The images are KiCad's own 3D renders. The RCA jack's footprint and model were drawn for this project from Same Sky's RCJ-04 data sheet.</p>
 <div class="seg" id="views" role="group" aria-label="Board view">
   <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button>
 </div>
 <figure class="board"><img id="boardimg" src="life3-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-3 board, angled view" loading="lazy"></figure>
-<p class="note"><a href="life3-gerbers.zip" download>Gerber and drill files</a> (zip). The board is Rev A: designed from data sheets, not yet built.</p>
+<p class="note"><span id="etchdl" hidden><a href="life3-etch-bottom.pdf" download>Copper artwork for toner transfer</a> (PDF, print at 100 %; as seen from the component side, so the transfer flips it the right way round) · <a href="life3-jumpers.csv" download>Jumper list</a> (CSV) · </span><a href="life3-gerbers.zip" download>Gerber and drill files</a> (zip, for a board house). The board is Rev A: designed from data sheets, not yet built.</p>
 <p class="pending" id="nosch" hidden>The schematic and bill of materials are not in this build.</p>
 <details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
 <p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts; TMS9918A registers, VRAM port protocol, multicolour mode, frame flag and sprites (with the four-per-line limit and sprite priority); keypad as described above. The emulator counts any illegal VDP register write.</p>
@@ -480,6 +482,15 @@ else{
   $('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
   $('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
 }
+const BOARD=%%BOARD%%;
+const BTEXT={
+ double:'A two-layer board with plated-through holes, laid out to period rules: wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. It is the board a kit supplier of 1982 would have had made. The parts are grouped by the buses that join them, not by the block diagram: RAM, ROM, address latch and CPU along the top, glue logic in the middle with the VDP\'s bus buffer right under the CPU\'s data pins, and VRAM beside the VDP\'s memory pins along the bottom. The layout and routing come from the same netlist as the schematic, Freerouting routes it, and ground fills the spare copper on both sides. A check confirms that every pad carries the schematic\'s net, and KiCad\'s design-rule check passes with no errors. A single-sided version for home etching, with wire jumpers, is in progress.',
+ single:'A single-sided board a hobbyist of 1980 could make at home: copper on the bottom only, wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. Where the copper can\'t get through, an insulated wire jumper on the component side does, drawn on the silkscreen between its holes. The parts are grouped by the buses that join them, interchangeable pins are swapped to cut crossings, and Freerouting routes it with a costly second layer; each stretch it puts there becomes a jumper. Ground fills the spare copper. A check confirms that every pad carries the schematic\'s net, KiCad counts each jumper as a connection, and its design-rule check passes with no errors.'};
+if(BOARD){$('boardtext').textContent=BTEXT[BOARD.style]||'';$('etchdl').hidden=BOARD.style!=='single';
+  const rows=[['Size',`${BOARD.width_mm} × ${BOARD.height_mm} mm`],['Copper',BOARD.layers],
+  ['Tracks',`${BOARD.signal_mm} mm signals, ${BOARD.power_mm} mm power, ${BOARD.clearance_mm} mm clearance`],
+  BOARD.style==='single'?['Wire jumpers',`${BOARD.jumpers}, about ${(BOARD.jumper_mm/1000).toFixed(1)} m of wire in all`]:['Vias',`${BOARD.vias}`]];
+  $('boardfacts').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
 const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
   $('boardimg').src=`life3-${v}.jpg`;$('boardimg').alt=`3D render of the LIFE-3 board, ${ALT[v]}`;

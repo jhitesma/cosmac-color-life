@@ -21,14 +21,16 @@ def build_variant(name, glob, need_schem=True):
     lst = rom['listing']
     s = (s.replace('%%CORE%%', core).replace('%%ROM%%', json.dumps(rom['rom'])).replace('%%SYMS%%', json.dumps(rom['syms']))
           .replace('%%LISTING%%', esc(lst)).replace('%%USED%%', str(rom['used'])).replace('%%SCHEM%%', esc(sch)))
+    pcbdir = p('variants', name, 'hw', 'pcb')            # board renders, fab files and facts, when the unit has a PCB
+    facts = [os.path.join(pcbdir, f) for f in (os.listdir(pcbdir) if os.path.isdir(pcbdir) else []) if f.endswith('-board.json')]
+    s = s.replace('%%BOARD%%', esc(json.load(open(facts[0])) if facts else None))
     s = s.replace('<main class="band"><div class="wrap">',
                   '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All three video options</a></p>', 1)
     assert '%%' not in s, 'unfilled placeholder'
     out = p('dist', name); os.makedirs(out, exist_ok=True)
-    pcbdir = p('variants', name, 'hw', 'pcb')            # board renders and fab files, when the unit has a PCB
     if os.path.isdir(pcbdir):
         for f in os.listdir(pcbdir):
-            if f.endswith(('.jpg', '.zip')): shutil.copy(os.path.join(pcbdir, f), out)
+            if f.endswith(('.jpg', '.zip', '.pdf', '.csv')): shutil.copy(os.path.join(pcbdir, f), out)
     open(os.path.join(out, 'index.html'), 'w').write(s)
     return len(s)
 

@@ -32,32 +32,15 @@ clean:
 serve: site
 	$(PY) -m http.server -d dist 8000
 
-# LIFE-3 PCB: place from the netlist, autoroute with Freerouting, pour ground,
-# DRC (fails on any error or unconnected net), then Gerbers and drill files.
-# Needs KiCad and Freerouting (dev container). Freerouting is not deterministic,
-# so each run gives a different, equally valid routing; commit the one you keep.
-PCB3 := variants/tms9918/hw/pcb
-.PHONY: pcb
+# LIFE-3 PCBs (need KiCad + Freerouting): see variants/tms9918/hw/make_pcb.sh.
+# `make pcb` is the two-sided board shown on the page; `make pcb-single` the
+# single-sided home-etch version with wire jumpers. Freerouting is not
+# deterministic: each run is a different, equally valid routing.
+.PHONY: pcb pcb-single
 pcb: schematic
-	mkdir -p $(PCB3) $(B3)/gerbers
-	$(PY) variants/tms9918/hw/pcb.py place $(B3)/life3-placed.kicad_pcb
-	$(PY) variants/tms9918/hw/pcb.py dsn $(B3)/life3-placed.kicad_pcb $(B3)/life3.dsn
-	cd $(B3) && freerouting -de life3.dsn -do life3.ses -mp 60 > freerouting.log 2>&1
-	$(PY) variants/tms9918/hw/pcb.py ses $(B3)/life3-placed.kicad_pcb $(B3)/life3.ses $(PCB3)/life3.kicad_pcb
-	$(PY) variants/tms9918/hw/pcb.py check $(PCB3)/life3.kicad_pcb
-	kicad-cli pcb drc --severity-error --exit-code-violations --format json -o $(B3)/drc.json $(PCB3)/life3.kicad_pcb
-	rm -rf $(B3)/gerbers && mkdir -p $(B3)/gerbers
-	kicad-cli pcb export gerbers --layers F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts -o $(B3)/gerbers/ $(PCB3)/life3.kicad_pcb
-	kicad-cli pcb export drill --excellon-separate-th --generate-map -o $(B3)/gerbers/ $(PCB3)/life3.kicad_pcb
-	cd $(B3) && rm -f life3-gerbers.zip && python3 -c "import shutil; shutil.make_archive('life3-gerbers', 'zip', 'gerbers')"
-	cp $(B3)/life3-gerbers.zip $(PCB3)/
-	M=$$($(PY) tools/fetch_3dmodels.py $(PCB3)/life3.kicad_pcb) && \
-	for v in "angle:top:--quality high --rotate -30,0,0 --perspective --zoom 1.3" "top:top:--quality basic --zoom 1.4" "bottom:bottom:--quality basic --zoom 1.4"; do \
-	  n=$${v%%:*}; r=$${v#*:}; side=$${r%%:*}; opts=$${r#*:}; \
-	  KICAD10_3DMODEL_DIR=$$M kicad-cli pcb render --side $$side --width 1600 --height 960 \
-	    --background opaque $$opts -o $(PCB3)/life3-$$n.jpg $(PCB3)/life3.kicad_pcb > /dev/null || exit 1; \
-	done
-	@echo "PCB: $(PCB3)/life3.kicad_pcb, renders and Gerbers in $(PCB3)/"
+	variants/tms9918/hw/make_pcb.sh double variants/tms9918/hw/pcb $(B3)/pcb-double
+pcb-single: schematic
+	variants/tms9918/hw/make_pcb.sh single variants/tms9918/hw/pcb-single $(B3)/pcb-single
 
 # Screenshots of the built site into build/shots/ (needs Playwright; see post-create)
 .PHONY: shots

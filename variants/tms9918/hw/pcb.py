@@ -1,15 +1,33 @@
 #!/usr/bin/env python3
-"""LIFE-3 PCB from the schem.py netlist, with KiCad's pcbnew Python API.
+"""LIFE-3 PCB from the schem.py netlist, with KiCad's pcbnew Python API, in two styles
+chosen by LIFE3_PCB_STYLE: 'double' (two layers, plated holes, same period rules, no
+jumpers) and 'single', described here.
 
-    python3 variants/tms9918/hw/pcb.py place  OUT.kicad_pcb     footprints placed, nets assigned, no tracks
-    python3 variants/tms9918/hw/pcb.py dsn    IN.kicad_pcb OUT.dsn
-    python3 variants/tms9918/hw/pcb.py ses    IN.kicad_pcb IN.ses OUT.kicad_pcb   import routes, pour GND, fill
-    python3 variants/tms9918/hw/pcb.py check  IN.kicad_pcb     every pad's net equals the schematic's
+A single-sided board a hobbyist of 1980 could etch at home: copper on the
+bottom only, 0.8 mm signal and 1.5 mm power tracks, 0.5 mm clearance, big
+oval IC pads, no tracks between IC pins. Where the copper can't get through,
+an insulated wire jumper on the component side does (W1, W2, ...).
 
-Pad numbers are the physical pin numbers used in schem.py, so every net in the
-schematic lands on the same pin on the board. `make pcb` runs the whole flow."""
-import os, sys
+How the jumpers come about: Freerouting gets two layers, but every pad exists
+on the bottom only, so the top layer can be reached only through vias, which
+cost a lot. Each run of top-layer track then becomes one wire jumper between
+its two holes. A jumper is a footprint with two pads both numbered 1 and
+"duplicate pad numbers are jumpers" set, so KiCad's connectivity, the pad
+check below and DRC all see it as the wire it is.
+
+    pcb.py place  OUT.kicad_pcb                   footprints placed, nets assigned, no tracks
+    pcb.py dsn    IN.kicad_pcb OUT.dsn
+    pcb.py ses    IN.kicad_pcb IN.ses OUT.kicad_pcb   import routes, jumpers, pour GND
+    pcb.py check  IN.kicad_pcb                    every pad's net equals the schematic's
+
+Pad numbers are the physical pin numbers used in schem.py. `make pcb` runs the flow."""
+import os, sys, json, math
 import pcbnew
+
+# Board style: 'double' = two layers with plated holes (the board-house version, no jumpers);
+# 'single' = copper on the bottom only, wire jumpers where needed (the home-etch version).
+STYLE = os.environ.get('LIFE3_PCB_STYLE', 'double')
+SINGLE = STYLE == 'single'
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -17,7 +35,13 @@ import schem                                     # P (parts, nets), TYPES
 
 FP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
-W, H = 202.0, 120.0                              # board outline, mm
+SPREAD = 1.12                                    # placement scale: room between rows and chips for wide tracks
+W, H = round(230.0 * SPREAD), round(162.0 * SPREAD)   # board outline, mm
+POWER = ('+5V', 'GND', '+9V')
+SIG_W, PWR_W, CLR = 0.8, 1.5, 0.5                # home-etch rules, mm
+HOLE_D, HOLE_DRILL = 1.6, 0.8                    # jumper holes (Freerouting's vias), for 0.6 mm wire
+WIRE_W, WIRE_CLR = 0.3, 0.15                     # top layer = wires: thin and close, they are not copper
+RCA_MODEL = 'RCA_SameSky_RCJ-044_Horizontal.wrl'
 
 def fp_for(ref, p):
     t = p['type']
@@ -30,8 +54,9 @@ def fp_for(ref, p):
     if t == '7805': return 'Package_TO_SOT_THT', 'TO-220-3_Vertical'
     if t == 'NPN': return 'Package_TO_SOT_THT', 'TO-92_Inline_Wide'
     if t == 'SIP9': return 'Resistor_THT', 'R_Array_SIP9'
-    if t == 'CONN4': return 'Connector_Molex', 'Molex_KK-396_A-41791-0004_1x04_P3.96mm_Vertical'
-    if t == 'CONN8': return 'Connector_PinHeader_2.54mm', 'PinHeader_1x08_P2.54mm_Vertical'
+    if t == 'CONN2': return 'Connector_Molex', 'Molex_KK-254_AE-6410-02A_1x02_P2.54mm_Vertical'
+    if t == 'CONN8': return 'Connector_Molex', 'Molex_KK-254_AE-6410-08A_1x08_P2.54mm_Vertical'
+    if t == 'RCA': return None, 'RCA'
     k = ref.rstrip('0123456789')
     if k == 'R': return 'Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'
     if k == 'Y': return 'Crystal', 'Crystal_HC49-U_Vertical'
@@ -44,23 +69,27 @@ def fp_for(ref, p):
         return 'Capacitor_THT', 'C_Disc_D5.0mm_W2.5mm_P5.00mm'
     raise ValueError(ref)
 
-# Placement: (x, y) of pad 1 in mm, rotation in degrees. ICs lie with pin 1 at
-# the lower left (rotation 90), so they read left to right with the notch on the left.
+# Placement: (x, y) of pad 1 in mm, rotation in degrees. ICs lie with pin 1 at the
+# lower left (rotation 90). Single-sided boards are laid out around their buses, so the
+# groups follow the wiring, not the block diagram:
+#   top row      RAM, ROM, address latch, CPU (address pins along the top, data along the bottom)
+#   middle row   glue logic; the VDP bus buffer U9 right under the CPU's data pins; keypad encoder
+#   bottom row   VRAM beside the VDP's AD/RD pins (its left end); its CD pins (right end) under U9
 PLACE = {
-  # CPU and memory, top row
-  'U1':  (14, 40, 90), 'U4': (70, 40, 90), 'U3': (100, 40, 90), 'U5': (136, 40, 90),
-  # glue logic and keypad encoder, middle row
-  'U10': (14, 66, 90), 'U6': (38, 66, 90), 'U7': (64, 66, 90), 'U8': (88, 66, 90), 'U14': (112, 66, 90),
-  'J2':  (142, 66, 90), 'C4': (118, 76, 0), 'C5': (128, 76, 0),
-  # video, bottom row: VRAM beside the VDP's AD/RD pins, the bus buffer beside its CD pins
-  'U11': (14, 108, 90), 'U12': (42, 108, 90), 'U13': (70, 108, 90), 'U2': (100, 108, 90), 'U9': (156, 108, 90),
-  'Y1':  (90, 84, 0), 'C2': (80, 78, 0), 'C3': (80, 86, 0), 'C8': (152, 86, 0),
-  # reset and pull-ups, along the top edge
-  'R1':  (14, 12, 0), 'C1': (30, 12, 0), 'D1': (40, 12, 0), 'SW17': (54, 8, 0),
-  'RN1': (70, 12, 0), 'RN2': (100, 12, 0), 'C9': (62, 18, 0),
-  # power and video out, right edge
-  'J1':  (194, 32, 90), 'U15': (176, 12, 0), 'C6': (174, 22, 0), 'C7': (176, 38, 0),
-  'R2':  (174, 46, 0), 'Q1': (188, 54, 0), 'R3': (174, 62, 0), 'R4': (174, 70, 0),
+  'U5':  (14, 46, 90), 'U3': (56, 46, 90), 'U4': (92, 46, 90), 'U1': (124, 46, 90),
+  'U6':  (14, 92, 90), 'U7': (40, 92, 90), 'U8': (64, 92, 90), 'U10': (100, 92, 90),
+  'U9':  (140, 92, 90), 'U14': (172, 92, 90), 'C4': (174, 102, 0), 'C5': (184, 102, 0),
+  'U11': (14, 146, 90), 'U12': (40, 146, 90), 'U13': (66, 146, 90), 'U2': (102, 146, 90),
+  'Y1':  (92, 118, 0), 'C2': (84, 112, 0), 'C3': (84, 124, 0), 'C8': (160, 122, 0), 'C9': (176, 60, 0),
+  # pull-ups beside the CPU: data bus below it, control inputs above
+  'RN1': (140, 68, 0), 'RN2': (126, 18, 0),
+  # reset, next to the CPU's /CLEAR pin and the VDP's /RESET
+  'R1':  (112, 66, 0), 'C1': (112, 74, 0), 'D1': (100, 74, 0), 'SW17': (100, 62, 0),
+  # cabinet connections on the right edge: power in, video out, keypad
+  'J1':  (224, 22, 90), 'U15': (200, 12, 0), 'C6': (200, 26, 0), 'C7': (206, 36, 0),
+  'R2':  (178, 126, 0), 'Q1': (196, 132, 0), 'R3': (178, 134, 0), 'R4': (178, 142, 0),
+  'J3':  (230, 136, 180),
+  'J2':  (224, 106, 90),
 }
 SOCKET_Z = 3.0                                   # mm the IC sits above the board in its socket
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
@@ -78,6 +107,113 @@ def power_pins(typ):
 def load(lib, name):
     return pcbnew.FootprintLoad(os.path.join(FP, lib + '.pretty'), name)
 
+ALL = pcbnew.PADSTACK.ALL_LAYERS
+def bottom_only():
+    L = pcbnew.LSET(); L.AddLayer(pcbnew.B_Cu); L.AddLayer(pcbnew.B_Mask); return L
+
+def set_pad(pad, shape, sx, sy, drill=None):
+    pad.SetShape(ALL, shape); pad.SetSize(ALL, pcbnew.VECTOR2I(MM(sx), MM(sy)))
+    if drill: pad.SetDrillSize(pcbnew.VECTOR2I(MM(drill), MM(drill)))
+
+def home_pads(f):
+    """Bottom copper only, and pads big enough to drill by hand and solder with a
+    1980 iron: ovals across 0.1" rows (1.7 mm along the row, 2.6 mm across),
+    2.4 mm rounds elsewhere. Drills at least 0.9 mm."""
+    pads = [p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
+    for p in pads:
+        if SINGLE: p.SetLayerSet(bottom_only())
+        if p.GetShape(ALL) == pcbnew.PAD_SHAPE_OVAL and p.GetDrillSizeX() != p.GetDrillSizeY():
+            continue                                         # slotted pads keep their own shape
+        pos = p.GetFPRelativePosition()
+        near = min(((q.GetFPRelativePosition() - pos) for q in pads if q is not p),
+                   key=lambda v: math.hypot(v.x, v.y), default=None)
+        d = max(p.GetDrillSizeX(), MM(0.9)) / 1e6
+        if near is not None and math.hypot(near.x, near.y) <= MM(2.6):
+            along_x = abs(near.x) > abs(near.y)
+            w, h = (1.7, 2.6) if along_x else (2.6, 1.7)
+            cur = p.GetSize(ALL)
+            set_pad(p, pcbnew.PAD_SHAPE_OVAL, max(w, cur.x / 1e6 if not along_x else 0), max(h, cur.y / 1e6 if along_x else 0), d)
+        else:
+            cur = p.GetSize(ALL); s = max(2.4, cur.x / 1e6, cur.y / 1e6)
+            shape = pcbnew.PAD_SHAPE_RECT if p.GetShape(ALL) == pcbnew.PAD_SHAPE_RECT else pcbnew.PAD_SHAPE_CIRCLE
+            set_pad(p, shape, s, s, d)
+
+def rca_footprint(b):
+    """Same Sky RCJ-04x right-angle RCA jack, drawn from the data sheet's recommended
+    PCB layout (RCJ-04 series sheet, mechanical drawing p. 2). Origin on the barrel axis
+    at the body's front face, which sits on the board edge; the barrel points to -x.
+    Terminal 2 (sleeve): slot 1.0 x 2.5 mm at x = 4. Terminal 1 (pin): slot 2.0 x 1.0 mm at x = 8.5."""
+    f = pcbnew.FOOTPRINT(b)
+    f.SetFPID(pcbnew.LIB_ID('life3', 'RCA_SameSky_RCJ-04x_Horizontal'))
+    for num, x, slot, size in (('2', 4.0, (1.0, 2.5), (2.4, 3.6)), ('1', 8.5, (2.0, 1.0), (3.4, 2.4))):
+        p = pcbnew.PAD(f); p.SetNumber(num); p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
+        p.SetShape(ALL, pcbnew.PAD_SHAPE_OVAL); p.SetSize(ALL, pcbnew.VECTOR2I(MM(size[0]), MM(size[1])))
+        p.SetDrillShape(pcbnew.PAD_DRILL_SHAPE_OBLONG); p.SetDrillSize(pcbnew.VECTOR2I(MM(slot[0]), MM(slot[1])))
+        p.SetLayerSet(bottom_only()); p.SetFPRelativePosition(pcbnew.VECTOR2I(MM(x), 0))
+        f.Add(p)
+    def line(layer, pts, w=0.12):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            s = pcbnew.PCB_SHAPE(f); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(layer); s.SetWidth(MM(w))
+            s.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); s.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1))); f.Add(s)
+    line(pcbnew.F_SilkS, [(0, -5.2), (10.1, -5.2), (10.1, 5.2), (0, 5.2)])
+    line(pcbnew.F_Fab, [(0, -5), (10, -5), (10, 5), (0, 5), (0, -5)], 0.1)
+    line(pcbnew.F_Fab, [(0, -4.15), (-9.4, -4.15), (-9.4, 4.15), (0, 4.15)], 0.1)        # the barrel, past the edge
+    line(pcbnew.F_CrtYd, [(-9.6, -5.5), (10.6, -5.5), (10.6, 5.5), (-9.6, 5.5), (-9.6, -5.5)], 0.05)
+    m = pcbnew.FP_3DMODEL(); m.m_Filename = '${KIPRJMOD}/3d/' + RCA_MODEL; f.Models().append(m)
+    return f
+
+def rca_model(path):
+    """Our own simple VRML model of the RCJ-044: yellow 10 x 10 x 13 mm body, nickel
+    barrel 8.3 mm across, 9.4 mm long, axis 8 mm above the board. KiCad VRML units are 0.1 in."""
+    u = lambda v: v / 2.54
+    def box(x0, x1, y0, y1, z0, z1):
+        v = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        return v, f
+    def cyl(x0, x1, r, zc, n=24):
+        v = []; f = []
+        for i in range(n):
+            a = 2 * math.pi * i / n; v += [(x0, r * math.cos(a), zc + r * math.sin(a)), (x1, r * math.cos(a), zc + r * math.sin(a))]
+        for i in range(n):
+            j = (i + 1) % n; f.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
+        f.append(tuple(2 * i for i in range(n))); f.append(tuple(2 * i + 1 for i in reversed(range(n))))
+        return v, f
+    def shape(vf, rgb):
+        v, f = vf
+        pts = ', '.join(f'{u(x):.4f} {u(-y):.4f} {u(z):.4f}' for x, y, z in v)
+        idx = ' '.join(' '.join(map(str, face)) + ' -1' for face in f)
+        em = ' '.join(f'{float(c) * 0.45:.2f}' for c in rgb.split())
+        return (f'Shape {{ appearance Appearance {{ material Material {{ diffuseColor {rgb} emissiveColor {em} specularColor 0.3 0.3 0.3 shininess 0.3 }} }}\n'
+                f'  geometry IndexedFaceSet {{ solid FALSE coord Coordinate {{ point [ {pts} ] }} coordIndex [ {idx} ] }} }}\n')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as out:
+        out.write('#VRML V2.0 utf8\n# RCA jack, right angle (Same Sky RCJ-044 dimensions). Drawn for LIFE-3; same licence as the repo.\n')
+        out.write(shape(box(0, 10, -5, 5, 0, 13), '0.95 0.78 0.1'))
+        out.write(shape(cyl(-9.4, 0, 4.15, 8.0), '0.75 0.75 0.78'))
+        out.write(shape(cyl(-9.5, -7.0, 1.6, 8.0), '0.1 0.1 0.1'))                       # the hole for the plug's pin
+
+def no_via_area(b, f, margin=0.3):
+    """Keep jumper holes out from under IC sockets, connectors and other parts."""
+    bb = f.GetBoundingBox(False)
+    z = pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowTracks(False); z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False); z.SetDoNotAllowFootprints(False)
+    L = pcbnew.LSET(); L.AddLayer(pcbnew.F_Cu); L.AddLayer(pcbnew.B_Cu); z.SetLayerSet(L)
+    ol = z.Outline(); ol.NewOutline()
+    x0, y0, x1, y1 = bb.GetLeft() - MM(margin), bb.GetTop() - MM(margin), bb.GetRight() + MM(margin), bb.GetBottom() + MM(margin)
+    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): ol.Append(x, y)
+    z.SetZoneName(f'no-jumpers-{f.GetReference()}')
+    b.Add(z)
+
+def edge_keepout(b, band=1.5):
+    """No copper within band mm of the board edge (Freerouting otherwise routes right up to it)."""
+    for x0, y0, x1, y1 in ((0, 0, W, band), (0, H - band, W, H), (0, 0, band, H), (W - band, 0, W, H)):
+        z = pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False); z.SetDoNotAllowFootprints(False)
+        L = pcbnew.LSET(); L.AddLayer(pcbnew.F_Cu); L.AddLayer(pcbnew.B_Cu); z.SetLayerSet(L)
+        ol = z.Outline(); ol.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): ol.Append(MM(x), MM(y))
+        z.SetZoneName('edge-keepout'); b.Add(z)
+
 def place(out):
     b = pcbnew.BOARD()
     b.SetCopperLayerCount(2)
@@ -87,10 +223,9 @@ def place(out):
             ni = pcbnew.NETINFO_ITEM(b, n); b.Add(ni); nets[n] = ni
         return nets[n]
     byp = {c: at.split() for c, at in schem.BYP if len(at.split()) == 3}   # C10 -> ['U1', 'VDD', '40']
-    extra = {}
     for ref, p in schem.P.items():
         lib, name = fp_for(ref, p)
-        f = load(lib, name)
+        f = rca_footprint(b) if name == 'RCA' else load(lib, name)
         f.SetReference(ref); f.SetValue(p['value'])
         if name.startswith('DIP-') and name.endswith('_Socket'):
             # the socket's 3D model is empty: seat the IC's own model in it, for the renders
@@ -98,8 +233,13 @@ def place(out):
             m.m_Filename = '${KICAD10_3DMODEL_DIR}/Package_DIP.3dshapes/' + name[:-len('_Socket')] + '.step'
             m.m_Offset = pcbnew.VECTOR3D(0, 0, SOCKET_Z)
             f.Models().append(m)
+        if name != 'RCA': home_pads(f)
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
+        if ref == 'J3': x = W                              # the jack's front face sits on the board edge
+        elif ref in ('J1', 'J2'): x = W - 6                # edge connectors stay at the edge
+        else: x, y = x * SPREAD, y * SPREAD
+        if ref in ('J1', 'J2', 'J3'): y = y * SPREAD
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
         f.SetOrientationDegrees(rot)
         for pad in f.Pads():
@@ -114,52 +254,99 @@ def place(out):
     for c, (ic, _, pin) in byp.items():
         f = fps[ic]; pad = f.FindPadByNumber(pin); pp = pad.GetPosition()
         top = pp.y < f.GetPosition().y - MM(1)
-        cx = pcbnew.ToMM(pp.x) - 2.5; cy = pcbnew.ToMM(pp.y) + (-5 if top else 5)
+        cx = pcbnew.ToMM(pp.x) - 2.5; cy = pcbnew.ToMM(pp.y) + (-5.5 if top else 5.5)
         fps[c].SetPosition(pcbnew.VECTOR2I(MM(cx), MM(cy))); fps[c].SetOrientationDegrees(0)
+    if SINGLE:                                  # jumper holes stay out from under parts
+        for f in b.GetFootprints(): no_via_area(b, f)
+    edge_keepout(b)
     for i, (x, y) in enumerate(HOLES):
         h = load('MountingHole', 'MountingHole_3.2mm_M3'); h.SetReference(f'H{i+1}'); h.Reference().SetVisible(False)
         h.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y))); b.Add(h)
-    # outline
     pts = [(0, 0), (W, 0), (W, H), (0, H), (0, 0)]
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
         s = pcbnew.PCB_SHAPE(b); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.Edge_Cuts)
         s.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); s.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1))); s.SetWidth(MM(0.1)); b.Add(s)
     pcbnew.SaveBoard(out, b)
+    rca_model(os.path.join(os.path.dirname(os.path.abspath(out)), '3d', RCA_MODEL))
     return b
 
-POWER = ('+5V', 'GND', '+9V')
-
 def rules(b):
-    """Track widths and clearances: 0.25 mm signals, 0.6 mm power, 0.2 mm clearance."""
     ds = b.GetDesignSettings(); ns = ds.m_NetSettings
+    ds.m_TrackMinWidth = MM(SIG_W); ds.m_MinClearance = MM(CLR)
+    ds.m_MinResolvedSpokes = 1                    # GND pads are also wired by tracks
     d = ns.GetDefaultNetclass()
-    d.SetTrackWidth(MM(0.25)); d.SetClearance(MM(0.2)); d.SetViaDiameter(MM(0.8)); d.SetViaDrill(MM(0.4))
+    d.SetTrackWidth(MM(SIG_W)); d.SetClearance(MM(CLR)); d.SetViaDiameter(MM(HOLE_D)); d.SetViaDrill(MM(HOLE_DRILL))
     pw = pcbnew.NETCLASS('Power')
-    pw.SetTrackWidth(MM(0.6)); pw.SetClearance(MM(0.25)); pw.SetViaDiameter(MM(1.0)); pw.SetViaDrill(MM(0.5))
+    pw.SetTrackWidth(MM(PWR_W)); pw.SetClearance(MM(CLR)); pw.SetViaDiameter(MM(HOLE_D)); pw.SetViaDrill(MM(HOLE_DRILL))
     ns.SetNetclass('Power', pw)
     for n in POWER: ns.SetNetclassPatternAssignment(n, 'Power')
     ns.RecomputeEffectiveNetclasses()
     b.SynchronizeNetsAndNetClasses(True)
 
 def widen(b):
-    """Freerouting necks a few tracks down to 0.15 mm between pads; put them back to their class width."""
+    """Freerouting may neck tracks down between pads; put them back to their class width."""
     n = 0
     for t in b.GetTracks():
-        if t.GetClass() != 'PCB_TRACK': continue
-        want = MM(0.6) if t.GetNetname() in POWER else MM(0.25)
+        if t.GetClass() != 'PCB_TRACK' or t.GetLayer() != pcbnew.B_Cu: continue
+        want = MM(PWR_W) if t.GetNetname() in POWER else MM(SIG_W)
         if t.GetWidth() < want: t.SetWidth(want); n += 1
     return n
 
+def jumpers(b):
+    """Every connected run of top-layer track becomes wire jumpers between its holes
+    (a run joining more than two holes becomes a chain of jumpers). Returns their list."""
+    key = lambda v: (round(v.x / 1000), round(v.y / 1000))          # 1 µm grid
+    top = [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK' and t.GetLayer() == pcbnew.F_Cu]
+    vias = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
+    parent = {}
+    def find(a):
+        while parent.setdefault(a, a) != a: parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    for t in top: parent[find(key(t.GetStart()))] = find(key(t.GetEnd()))
+    groups = {}
+    for v in vias:
+        k = key(v.GetPosition())
+        if k in parent: groups.setdefault(find(k), []).append(v)
+    out = []; n = 0
+    for vs in groups.values():
+        # chain the holes nearest-first: a run joining three holes is one wire with a tap in the middle
+        todo = vs[1:]; chain = [vs[0]]
+        while todo:
+            nxt = min(todo, key=lambda v: (v.GetPosition() - chain[-1].GetPosition()).EuclideanNorm()); todo.remove(nxt); chain.append(nxt)
+        if len(chain) < 2: continue
+        n += 1; out += make_jumper(b, f'W{n}', [v.GetPosition() for v in chain], chain[0].GetNet())
+    for t in top + vias: b.Delete(t)
+    return out
+
+def make_jumper(b, ref, pts, net):
+    """One wire jumper through holes at pts (two or more), drawn on the silkscreen."""
+    f = pcbnew.FOOTPRINT(b); f.SetFPID(pcbnew.LIB_ID('life3', 'WireJumper'))
+    f.SetReference(ref); f.SetValue('wire jumper'); f.SetPosition(pts[0])
+    f.Reference().SetVisible(False); f.Value().SetVisible(False)
+    for pos in pts:
+        p = pcbnew.PAD(f); p.SetNumber('1'); p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
+        p.SetShape(ALL, pcbnew.PAD_SHAPE_CIRCLE); p.SetSize(ALL, pcbnew.VECTOR2I(MM(HOLE_D), MM(HOLE_D)))
+        p.SetDrillSize(pcbnew.VECTOR2I(MM(HOLE_DRILL), MM(HOLE_DRILL))); p.SetLayerSet(bottom_only())
+        f.Add(p); p.SetPosition(pos); p.SetNet(net)
+    for p0, p1 in zip(pts, pts[1:]):
+        s = pcbnew.PCB_SHAPE(f); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(0.3))
+        s.SetStart(p0); s.SetEnd(p1); f.Add(s)
+    f.SetDuplicatePadNumbersAreJumpers(True)
+    b.Add(f)
+    mm = lambda v: round(pcbnew.ToMM(v), 2)
+    return [dict(ref=f'{ref}' if len(pts) == 2 else f'{ref}.{i+1}', net=net.GetNetname(), x0=mm(p0.x), y0=mm(p0.y),
+                 x1=mm(p1.x), y1=mm(p1.y), length=round(pcbnew.ToMM((p1 - p0).EuclideanNorm()), 1))
+            for i, (p0, p1) in enumerate(zip(pts, pts[1:]))]
+
 def ground_pour(b):
-    gnd = b.FindNet('GND')
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-        z = pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(gnd)
-        z.SetLocalClearance(MM(0.3)); z.SetMinThickness(MM(0.25))
+    """GND fills the spare copper: the bottom only on the single-sided board, both sides otherwise."""
+    for layer in ([pcbnew.B_Cu] if SINGLE else [pcbnew.F_Cu, pcbnew.B_Cu]):
+        z = pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(b.FindNet('GND'))
+        z.SetLocalClearance(MM(0.6)); z.SetMinThickness(MM(0.6))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-        z.SetThermalReliefSpokeWidth(MM(0.5)); z.SetThermalReliefGap(MM(0.4))
+        z.SetThermalReliefSpokeWidth(MM(0.8)); z.SetThermalReliefGap(MM(0.6))
         ol = z.Outline(); ol.NewOutline()
-        for x, y in ((0.5, 0.5), (W - 0.5, 0.5), (W - 0.5, H - 0.5), (0.5, H - 0.5)):
-            ol.Append(MM(x), MM(y))
+        for x, y in ((1, 1), (W - 1, 1), (W - 1, H - 1), (1, H - 1)): ol.Append(MM(x), MM(y))
         b.Add(z)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 
@@ -170,16 +357,42 @@ if __name__ == '__main__':
     elif cmd == 'dsn':
         b = pcbnew.LoadBoard(sys.argv[2]); rules(b)
         assert pcbnew.ExportSpecctraDSN(b, sys.argv[3]), 'DSN export failed'
+        if SINGLE:
+            # The top layer is only ever wire jumpers, so give it thin, close "tracks": the
+            # copper rules apply to the bottom layer alone. Specctra layer_rule, per net class.
+            d = open(sys.argv[3]).read()
+            lr = f'(layer_rule F.Cu (rule (width {WIRE_W*1000:.0f}) (clearance {WIRE_CLR*1000:.0f})))'
+            n = d.count('(circuit'); d = d.replace('(circuit', lr + '\n      (circuit')
+            # KiCad keeps plated pads on every copper layer; for the router, component pads
+            # exist on the bottom only, so the top layer is reachable through jumper holes alone.
+            import re
+            d = re.sub(r'(\(padstack (?!"?Via)[^\n]*\n)((?:\s*\(shape[^\n]*\n)+)',
+                       lambda m: m.group(1) + ''.join(l for l in m.group(2).splitlines(True) if ' F.Cu ' not in l), d)
+            open(sys.argv[3], 'w').write(d)
+            print('top-layer wire rule added to', n, 'net classes')
         print('exported', sys.argv[3])
     elif cmd == 'ses':
         b = pcbnew.LoadBoard(sys.argv[2]); rules(b)
         assert pcbnew.ImportSpecctraSES(b, sys.argv[3]), 'SES import failed'
         print('widened', widen(b), 'necked-down tracks')
-        # GND pads are also wired by tracks, so a thermal with one spoke is still a solid joint
-        b.GetDesignSettings().m_MinResolvedSpokes = 1
+        js = jumpers(b) if SINGLE else []
         ground_pour(b)
-        pcbnew.SaveBoard(sys.argv[4], b)
-        print('routed board', sys.argv[4], len(b.GetTracks()), 'tracks and vias')
+        out = sys.argv[4]
+        pcbnew.SaveBoard(out, b)
+        rca_model(os.path.join(os.path.dirname(os.path.abspath(out)), '3d', RCA_MODEL))
+        tracks = [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK']
+        vias = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
+        stats = dict(style=STYLE, width_mm=W, height_mm=H,
+                     layers='single-sided, bottom copper' if SINGLE else 'two layers, plated through holes', vias=len(vias), signal_mm=SIG_W, power_mm=PWR_W,
+                     clearance_mm=CLR, jumpers=len({j['ref'].split('.')[0] for j in js}), jumper_wires=len(js),
+                     jumper_mm=round(sum(j['length'] for j in js)),
+                     tracks=len(tracks), parts=len(schem.P))
+        base = os.path.splitext(out)[0]
+        json.dump(stats, open(base + '-board.json', 'w'), indent=1)
+        with open(base + '-jumpers.csv', 'w') as f:
+            f.write('ref,net,x0_mm,y0_mm,x1_mm,y1_mm,length_mm\n')
+            for j in js: f.write(f"{j['ref']},{j['net']},{j['x0']},{j['y0']},{j['x1']},{j['y1']},{j['length']}\n")
+        print('routed board', out, len(tracks), 'tracks,', stats['jumpers'], 'wire jumpers,', len(js), 'wire runs')
     elif cmd == 'check':
         b = pcbnew.LoadBoard(sys.argv[2]); bad = n = 0
         for f in b.GetFootprints():
@@ -191,5 +404,7 @@ if __name__ == '__main__':
                 want = p['nets'].get(k) or power_pins(p['type']).get(k); got = pad.GetNetname() or 'NC'
                 n += 1
                 if want != got: bad += 1; print('MISMATCH', f.GetReference(), k, want, got)
-        print(f'{n} pads match the schematic netlist' if not bad else f'{bad} of {n} pads differ')
+        top = [t for t in b.GetTracks() if t.GetLayer() == pcbnew.F_Cu or t.GetClass() == 'PCB_VIA'] if SINGLE else []
+        if top: bad += 1; print(f'{len(top)} tracks or vias left on the top layer')
+        print(f'{n} pads match the schematic netlist' + ('; no top copper' if SINGLE else '') if not bad else f'{bad} problems in {n} pads')
         sys.exit(1 if bad else 0)
