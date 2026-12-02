@@ -31,8 +31,13 @@ The dev container (VS Code with the Dev Containers extension, or GitHub
 Codespaces) has everything: Python, Node 20, KiCad 10 with its libraries and
 `kicad-cli`, Java and the Freerouting autorouter, a browser desktop on port
 6080 for the KiCad GUI (password `vscode`), and Claude Code. The first build
-takes a while because of KiCad. Run `claude` in the terminal and log in once;
-the login is kept in a volume across rebuilds.
+takes a while because of KiCad.
+
+Claude Code is the native, self-updating install (in `~/.local/bin`), so it
+stays on the newest release. Its login, settings and history live in the
+`claude-code-config` Docker volume (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`),
+shared with any other dev container that mounts the same volume, and kept
+across rebuilds. Run `claude` and log in once.
 
 Without the container, install Python 3.10+ and Node 20 for the ROM, emulator
 and site work, then:

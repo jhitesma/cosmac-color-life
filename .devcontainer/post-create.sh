@@ -2,8 +2,17 @@
 # Runs once when the dev container is created.
 set -u
 
-# The Claude Code config volume is created root-owned on first use.
-sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude" 2>/dev/null || true
+# Claude Code. The config volume (shared with other dev containers as
+# `claude-code-config`) is created root-owned; take it before anything writes.
+sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude"
+# Native install: a self-updating binary in ~/.local/bin, writable by this user,
+# so auto-update works. Reinstalled on every rebuild, always the newest release.
+# Login, settings and history live in CLAUDE_CONFIG_DIR, on the volume.
+if curl -fsSL https://claude.ai/install.sh | bash; then
+  echo "Claude Code: $("$HOME/.local/bin/claude" --version 2>/dev/null)"
+else
+  echo "Claude Code: native install failed; run: curl -fsSL https://claude.ai/install.sh | bash"
+fi
 
 # Freerouting (KiCad autorouter): fetch the latest release jar and add a
 # `freerouting` command. Non-fatal: the rest of the toolchain works without it.
