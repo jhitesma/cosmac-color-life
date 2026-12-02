@@ -19,7 +19,8 @@
 ;   OUT 3  1870 command (data bus)    OUT 4  1869 tone     (address bus)
 ;   OUT 5  1869 format + noise        OUT 6  page memory address
 ;   OUT 7  home address               INP 1  keypad code (74C922)
-;   EF1    /PREDISPLAY (low from one line before the display to its end)
+;   EF1    /PREDISPLAY (low from one line before the display to its end;
+;          RCA's ICAN-6953 code waits on it with B1 before each write)
 ;   EF3    key held (74C922 DA)
 ;  The 1869's registers take their data from the address bus during
 ;  OUT, i.e. the value of R(X), so they are loaded with SEX Rn / OUT n.

@@ -15,7 +15,8 @@ const LIFE2 = (() => {
   const CLOCK = 2835000;                 // Hz: 5.67 MHz dot crystal / 2 (1870 CPUCLK)
   const LINE2 = 45;                      // a line is 45 half machine cycles (360 dots / 16)
   const LINES = 262, FRAME = LINES * LINE2 / 2;   // 5895 machine cycles, 60.115 Hz
-  const DISP0 = 36, DISP1 = 228;         // display lines 36-227 (Fig. 4C); /PREDISPLAY low from 35
+  const DISP0 = 36, DISP1 = 228;         // display lines 36-227 (Fig. 4C); /PREDISPLAY low from 35 to the
+                                         // end of the display, as RCA's ICAN-6953 code relies on
   const W = 240, H = 192;                // 40 x 24 characters of 6 x 8 dots
   // Table 5 colours, index = R*4 + B*2 + G. Fully saturated in the chip; softened a little
   // here the way a composite NTSC set shows them.

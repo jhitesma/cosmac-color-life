@@ -180,6 +180,18 @@ open:
 - **Strobe overlap.** U9 (page memory separator) and U12's PMOFF both come from
   PMSEL; check for a few ns of bus fight at the start of a CPU write to page memory.
 **Action:** settle the first item before any LIFE-2 board is built.
+**Resolved 2026-12-02 (first item):** /PREDISPLAY stays low from one line
+before the display to the end of it. RCA's own code relies on this: the
+character-load and clear-screen routines in ICAN-6953, "An Introduction to the
+Video Interface System (VIS) Devices" (SSD-280 RCA LSI Products Applications,
+Jan 1982, p. 186 on; listing on pdf p. 191), put `B1 *` ("WAIT FOR
+NON-DISPLAY") right before each page or character memory write, which only works
+if EF1 is held for the whole display. ICAN-7032 adds that PREDISPLAY "may be
+connected to either the interrupt or a flag input", and the Emma 02 COMX-35
+notes (emma02.hobby-site.com/comx_video.html, comx_iomap.html) list EF1 as
+"Display / Non display period" with 1574 free machine cycles a frame on NTSC,
+the same as our 70 lines x 22.5. The emulator and ROM already assume this.
+The other items stay open.
 
 ## ⚪ Minor
 
