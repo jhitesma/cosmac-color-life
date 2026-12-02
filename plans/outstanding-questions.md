@@ -46,9 +46,14 @@ before any LIFE-1 hardware is built.
 ## 🟡 Open decisions
 
 ### Q-05 · LIFE-2: CDP1870 (composite NTSC) or CDP1876 (RGB)?
+_Next up (2026-12-02): LIFE-2 is the next unit to build; settle this and Q-06 first._
 The 1870 gives composite NTSC for any TV; the 1876 RGB bond-out suits the
 built-in monitor and needs no chroma crystal.
 **Action:** choose before writing the LIFE-2 schematic.
+**Decided 2026-12-02 (user):** CDP1870, NTSC composite on an RCA jack like
+LIFE-3 (3.579545 MHz chroma crystal). Character memory is RAM loaded from the
+ROM at power-on (COMX-35 style), not a second character EPROM. No extra
+showcase features for now: LIFE-2 follows the shared rules only.
 
 ### Q-06 · LIFE-2: cells invisible on a matching background
 With full-brightness VIS backgrounds and no /BCKGND output, green cells vanish
@@ -56,6 +61,10 @@ on the green background and age 3–4 cells on red. The 1864 design avoided this
 with half-level backgrounds.
 **Action:** keep the spec as is, or have the ROM skip a background that matches
 a cell colour.
+**Decided 2026-12-02 (user):** dithered dead cells. The VIS background is
+black; each dead cell is drawn as a 50 % checker glyph in the selected
+background colour, a "half-level" background like LIFE-1's, so solid live cells
+always stand out and key 2 still steps blue/black/green/red.
 
 ### Q-07 · LIFE-3: form factor for the PCB
 Self-contained unit (CPU, ROM, RAM, TMS9918A, keypad interface on one board)
@@ -110,6 +119,8 @@ working card, not analysed against the 4464's late-write timing).
 `rev-a`/`rev-b` are LIFE-1's. LIFE-3 Rev A needs a tag that doesn't collide
 (e.g. `life3-rev-a`), and possibly LIFE-1's renamed for symmetry.
 **Action:** choose a naming scheme before tagging LIFE-3 Rev A.
+**Decided 2026-12-02:** `life3-rev-a` (pushed); LIFE-1 keeps `rev-a`/`rev-b`.
+LIFE-2 will use `life2-rev-a`.
 
 ### Q-16 · LIFE-3 PCB: single-sided home-etch version
 **Decided 2026-12-02 (user):** period design rules for a home etcher (thick
@@ -134,6 +145,11 @@ ignores the thin-wire layer rule. Zap (hosted) not tried: uploads the board.
 **Open:** smarter swap/placement search (annealing, row order), try
 KiCadRoutingTools (MIT, has swappable-net support), CMOS EPROM to drop the
 data-bus pull-ups, or accept a jumper-bundle style.
+**Decided 2026-12-02 (user):** OK to submit the board to Zap (hosted router,
+mutual-solutions/zap-mcp) and to try other routers. Parked until LIFE-2 is
+built: all three units get built first, then fine-tuning resumes here.
+**Until resolved:** the page shows the two-sided board; the single-sided one
+lives in hw/pcb-single, not published.
 
 ### Q-15 · LIFE-3 PCB: first routed board, refinements open
 **Progress 2026-12-02:** `make pcb` gives a 202 × 120 mm 2-layer through-hole
