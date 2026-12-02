@@ -25,6 +25,10 @@ def build_variant(name, glob, need_schem=True):
                   '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All three video options</a></p>', 1)
     assert '%%' not in s, 'unfilled placeholder'
     out = p('dist', name); os.makedirs(out, exist_ok=True)
+    pcbdir = p('variants', name, 'hw', 'pcb')            # board renders and fab files, when the unit has a PCB
+    if os.path.isdir(pcbdir):
+        for f in os.listdir(pcbdir):
+            if f.endswith(('.jpg', '.zip')): shutil.copy(os.path.join(pcbdir, f), out)
     open(os.path.join(out, 'index.html'), 'w').write(s)
     return len(s)
 

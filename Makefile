@@ -50,7 +50,14 @@ pcb: schematic
 	kicad-cli pcb export gerbers --layers F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts -o $(B3)/gerbers/ $(PCB3)/life3.kicad_pcb
 	kicad-cli pcb export drill --excellon-separate-th --generate-map -o $(B3)/gerbers/ $(PCB3)/life3.kicad_pcb
 	cd $(B3) && rm -f life3-gerbers.zip && python3 -c "import shutil; shutil.make_archive('life3-gerbers', 'zip', 'gerbers')"
-	@echo "PCB: $(PCB3)/life3.kicad_pcb, fab files: $(B3)/life3-gerbers.zip"
+	cp $(B3)/life3-gerbers.zip $(PCB3)/
+	M=$$($(PY) tools/fetch_3dmodels.py $(PCB3)/life3.kicad_pcb) && \
+	for v in "angle:top:--quality high --rotate -30,0,0 --perspective --zoom 1.3" "top:top:--quality basic --zoom 1.4" "bottom:bottom:--quality basic --zoom 1.4"; do \
+	  n=$${v%%:*}; r=$${v#*:}; side=$${r%%:*}; opts=$${r#*:}; \
+	  KICAD10_3DMODEL_DIR=$$M kicad-cli pcb render --side $$side --width 1600 --height 960 \
+	    --background opaque $$opts -o $(PCB3)/life3-$$n.jpg $(PCB3)/life3.kicad_pcb > /dev/null || exit 1; \
+	done
+	@echo "PCB: $(PCB3)/life3.kicad_pcb, renders and Gerbers in $(PCB3)/"
 
 # Screenshots of the built site into build/shots/ (needs Playwright; see post-create)
 .PHONY: shots

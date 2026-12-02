@@ -15,8 +15,9 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
   Use it to check web changes by eye.
 - `make pcb` (LIFE-3, needs KiCad + Freerouting) places the board from the
   netlist, autoroutes it, pours ground, checks every pad against the netlist
-  and runs DRC (fails on any error), then writes Gerbers to
-  `build/tms9918/life3-gerbers.zip`. Routing is not deterministic: commit the
+  and runs DRC (fails on any error), then writes the Gerber zip and three
+  KiCad 3D renders (models fetched on demand by `tools/fetch_3dmodels.py`)
+  into `variants/tms9918/hw/pcb/`, which the site build copies to the page. Routing is not deterministic: commit the
   `variants/tms9918/hw/pcb/` result you keep.
 - `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
   Playwright).

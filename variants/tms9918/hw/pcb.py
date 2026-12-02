@@ -62,6 +62,7 @@ PLACE = {
   'J1':  (194, 32, 90), 'U15': (176, 12, 0), 'C6': (174, 22, 0), 'C7': (176, 38, 0),
   'R2':  (174, 46, 0), 'Q1': (188, 54, 0), 'R3': (174, 62, 0), 'R4': (174, 70, 0),
 }
+SOCKET_Z = 3.0                                   # mm the IC sits above the board in its socket
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
 
 def power_pins(typ):
@@ -91,6 +92,12 @@ def place(out):
         lib, name = fp_for(ref, p)
         f = load(lib, name)
         f.SetReference(ref); f.SetValue(p['value'])
+        if name.startswith('DIP-') and name.endswith('_Socket'):
+            # the socket's 3D model is empty: seat the IC's own model in it, for the renders
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = '${KICAD10_3DMODEL_DIR}/Package_DIP.3dshapes/' + name[:-len('_Socket')] + '.step'
+            m.m_Offset = pcbnew.VECTOR3D(0, 0, SOCKET_Z)
+            f.Models().append(m)
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))

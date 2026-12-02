@@ -93,6 +93,9 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 #bom td:first-child{text-align:right}#bom tr.cat td{text-align:left;font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
 .bomtools .copy{margin:0 0 10px}
 .copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
+.manual a{color:var(--acc2)}
+.board{margin:8px 0 6px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#c8c8d4}
+.board img{display:block;width:100%;height:auto}
 .pending{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);max-width:80ch}
 @media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.svc .wide,.cols{grid-template-columns:minmax(0,1fr)}.grill{display:none}}
 @media(max-width:600px){#bom td:nth-child(2){white-space:normal}.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -245,6 +248,13 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
 <details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
 </div>
+<h2 style="margin-top:40px">The board</h2>
+<p style="max-width:75ch">A 202 × 120 mm two-layer board, through-hole throughout, with every IC in a socket. It is laid out and routed from the same netlist as the schematic: the script places the parts by function (CPU and memory along the top, glue logic in the middle, VRAM, VDP and bus buffer along the bottom, power and video at the right edge), Freerouting routes it, and ground is poured on both layers. A check confirms that every pad carries the schematic's net, and KiCad's design-rule check passes with no errors. These are KiCad's own 3D renders.</p>
+<div class="seg" id="views" role="group" aria-label="Board view">
+  <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button>
+</div>
+<figure class="board"><img id="boardimg" src="life3-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-3 board, angled view" loading="lazy"></figure>
+<p class="note"><a href="life3-gerbers.zip" download>Gerber and drill files</a> (zip). The board is Rev A: designed from data sheets, not yet built.</p>
 <p class="pending" id="nosch" hidden>The schematic and bill of materials are not in this build.</p>
 <details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
 <p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts; TMS9918A registers, VRAM port protocol, multicolour mode, frame flag and sprites (with the four-per-line limit and sprite priority); keypad as described above. The emulator counts any illegal VDP register write.</p>
@@ -470,6 +480,10 @@ else{
   $('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
   $('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
 }
+const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  $('boardimg').src=`life3-${v}.jpg`;$('boardimg').alt=`3D render of the LIFE-3 board, ${ALT[v]}`;
+  $('views').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
 $('diag').innerHTML=`<svg viewBox="0 0 900 270" role="img" aria-label="Block diagram: 1802, ROM, RAM and keypad on the bus; the TMS9918A on two I/O ports with its own 16 KB VRAM feeds the CRT">
 <style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--acc);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--acc);stroke-width:2;fill:none}</style>
 <line class="ln" x1="40" y1="135" x2="430" y2="135"/><text class="s" x="232" y="127">address + data bus</text>

@@ -117,6 +117,9 @@ board, fully routed by Freerouting (0 unconnected), GND poured both layers,
 DRC 0 errors, every pad matching the netlist; Gerbers + drill exported.
 Built straight from the netlist: there is no KiCad schematic (.kicad_sch)
 yet, so KiCad's schematic-parity check is not run (pcb.py check stands in).
+**Progress 2026-12-02:** 3D renders (angled, top, bottom) and the Gerber zip
+are on the LIFE-3 page. KiCad has no 3D model for the KK-396 connector (J1),
+so it shows as its outline.
 **Open:** ground stitching vias between the two pours; hand review of the
 autorouted clock and crystal traces; whether to generate a .kicad_sch; board
 size against the cabinet; silkscreen labels (keypad header pin-out, J1).
