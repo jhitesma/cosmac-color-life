@@ -39,6 +39,15 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
   that lists what changed and why.
 - Data sheets are referenced, not committed.
 
+## Working agreement
+
+- At session start, read `pickup-prompt.md` (if present) and scan
+  `plans/outstanding-questions.md` for what's open and what's blocking.
+- When a question resolves, add a `**Decided/Resolved YYYY-MM-DD:**` line to
+  its entry; when a new concern surfaces, add it at the right tier.
+- When the user signals end-of-session, invoke the `end-session` skill
+  (`.claude/skills/end-session/`) before signing off.
+
 ## PCB work (LIFE-3, TMS9918A)
 
 KiCad 10 is installed in the dev container with its symbol and footprint

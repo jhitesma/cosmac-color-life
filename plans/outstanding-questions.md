@@ -1,0 +1,68 @@
+# Outstanding questions
+
+Open concerns, ranked by severity. Resolved items stay, with a
+**Decided/Resolved YYYY-MM-DD:** line, so the reasoning and alternatives
+remain visible. Tiers: 🔴 blocks work or makes a design wrong · 🟠 must be
+settled before building hardware · 🟡 open decision · ⚪ minor / cosmetic.
+
+## 🔴 Blocking
+
+### Q-01 · Dev container not yet built anywhere
+The Dockerfile (KiCad 10 PPA, Temurin 25, desktop-lite) and post-create
+(native Claude Code install, Freerouting jar) were written without a Docker
+build to test them; only the JSON and shell syntax were checked. The first
+build in VS Code is the real test.
+**Action:** rebuild in VS Code and run `make tools`; fix anything that fails.
+Consider a CI job that builds the container on changes to `.devcontainer/`.
+**Until resolved:** treat the PCB toolchain as unverified.
+
+## 🟠 Before building hardware
+
+### Q-02 · LIFE-1: 1864 pixel output delay unknown
+The CDP1864C data sheet doesn't give the delay between a DMA byte and its
+pixels on screen. Rev B's two-stage colour latch takes its byte boundary from
+the 74LS161 pixel counter, preset by JP1.
+**Action:** set JP1 at bring-up on a prototype (or find timing in another RCA
+document, e.g. an application note or a COSMAC VIP/Telmac schematic).
+**Until resolved:** colours may land up to a few pixels off their cells.
+
+### Q-03 · LIFE-1: video levels calculated, not measured
+220 Ω / 470 Ω from 74LS outputs into 75 Ω gives roughly 0.6 V / 0.35 V on
+typical 74LS figures.
+**Action:** measure on a prototype; trim the resistors or add emitter followers.
+
+### Q-04 · No gate-level timing simulation
+The emulator checks system behaviour (Life, display contents, 1864 sync
+rules), not the netlist's gates and propagation delays.
+**Action:** decide whether a logic simulation of the colour board is worth it
+before any LIFE-1 hardware is built.
+
+## 🟡 Open decisions
+
+### Q-05 · LIFE-2: CDP1870 (composite NTSC) or CDP1876 (RGB)?
+The 1870 gives composite NTSC for any TV; the 1876 RGB bond-out suits the
+built-in monitor and needs no chroma crystal.
+**Action:** choose before writing the LIFE-2 schematic.
+
+### Q-06 · LIFE-2: cells invisible on a matching background
+With full-brightness VIS backgrounds and no /BCKGND output, green cells vanish
+on the green background and age 3–4 cells on red. The 1864 design avoided this
+with half-level backgrounds.
+**Action:** keep the spec as is, or have the ROM skip a background that matches
+a cell colour.
+
+### Q-07 · LIFE-3: form factor for the PCB
+Self-contained unit (CPU, ROM, RAM, TMS9918A, keypad interface on one board)
+or an 1802/Mini bus card like dmadole's 1802-Mini-9918-Video?
+**Action:** decide before laying out the board.
+
+## ⚪ Minor
+
+### Q-08 · Custom domain HTTPS
+**Decided/Resolved 2026-12-02:** cosmac-life.hitesman.com serves HTTPS once
+GitHub issued the certificate. Chrome may show a stale "unsafe" warning for a
+while; it clears on its own.
+
+### Q-09 · Revision tags
+**Decided/Resolved 2026-12-02:** `rev-a` and `rev-b` were pushed by hand (the
+session proxy refused tag pushes). Future tags may need the same.
