@@ -111,6 +111,16 @@ working card, not analysed against the 4464's late-write timing).
 (e.g. `life3-rev-a`), and possibly LIFE-1's renamed for symmetry.
 **Action:** choose a naming scheme before tagging LIFE-3 Rev A.
 
+### Q-15 · LIFE-3 PCB: first routed board, refinements open
+**Progress 2026-12-02:** `make pcb` gives a 202 × 120 mm 2-layer through-hole
+board, fully routed by Freerouting (0 unconnected), GND poured both layers,
+DRC 0 errors, every pad matching the netlist; Gerbers + drill exported.
+Built straight from the netlist: there is no KiCad schematic (.kicad_sch)
+yet, so KiCad's schematic-parity check is not run (pcb.py check stands in).
+**Open:** ground stitching vias between the two pours; hand review of the
+autorouted clock and crystal traces; whether to generate a .kicad_sch; board
+size against the cabinet; silkscreen labels (keypad header pin-out, J1).
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

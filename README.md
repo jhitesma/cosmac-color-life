@@ -8,7 +8,7 @@ emulator that runs in the browser, a schematic and a bill of materials.
 |--------|------------------------------------|------------|--------------------------------|
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
 | LIFE-2 | CDP1869/1870 VIS (NTSC or PAL)     | 40 × 24    | Planned                        |
-| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM; KiCad PCB next |
+| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 
 The site, with the comparison and the running LIFE-1 and LIFE-3 units, is published to
 GitHub Pages from `main`.

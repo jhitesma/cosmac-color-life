@@ -21,4 +21,6 @@ own 16 KB, so there is no DMA and no sync rule for the 1802 to keep.
   and a pin-number cross-check against the KiCad symbol libraries
   (`tools/kicad_pins.py`) when KiCad is installed. TMS9918A and TMS4464 pins
   are from TI's data manual and data book. Two TMS4464 DRAMs for VRAM, after
-  dmadole's card; 74HCT glue for TTL-to-CMOS levels. KiCad PCB next.
+  dmadole's card; 74HCT glue for TTL-to-CMOS levels.
+- `hw/pcb.py` + `hw/pcb/life3.kicad_pcb` the KiCad board, built from the same
+  netlist and autorouted by Freerouting (`make pcb`).

@@ -13,6 +13,11 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - `make shots` builds the site and screenshots every page (desktop + phone) into
   `build/shots/` with headless Chromium; fails on page errors or sideways scroll.
   Use it to check web changes by eye.
+- `make pcb` (LIFE-3, needs KiCad + Freerouting) places the board from the
+  netlist, autoroutes it, pours ground, checks every pad against the netlist
+  and runs DRC (fails on any error), then writes Gerbers to
+  `build/tms9918/life3-gerbers.zip`. Routing is not deterministic: commit the
+  `variants/tms9918/hw/pcb/` result you keep.
 - `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
   Playwright).
 - Tools found missing mid-session go into the dev container (`.devcontainer/`)
