@@ -2,6 +2,7 @@
 """Build the GitHub Pages site into dist/.
 dist/index.html          comparison landing page (site/index.html)
 dist/cdp1864/index.html  LIFE-1 unit: page template + emulator + ROM + schematic, one file
+dist/cdp1869-vis/index.html  LIFE-2 unit, the same way
 dist/tms9918/index.html  LIFE-3 unit, the same way"""
 import json, os, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +40,7 @@ def build_variant(name, glob, need_schem=True):
 if __name__ == '__main__':
     shutil.rmtree(p('dist'), ignore_errors=True); os.makedirs(p('dist'))
     sizes = {'cdp1864': build_variant('cdp1864', 'LIFE1'),
+             'cdp1869-vis': build_variant('cdp1869-vis', 'LIFE2', need_schem=False),
              'tms9918': build_variant('tms9918', 'LIFE3')}
     if os.path.exists(p('site', 'index.html')):
         shutil.copy(p('site', 'index.html'), p('dist', 'index.html'))

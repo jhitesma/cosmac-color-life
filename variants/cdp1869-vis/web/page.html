@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE-2 Colour Life Unit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a 1980 engineering demonstrator, warm, exact, pleased to need so few chips.
+   IDEA: the middle sibling: the same monitor-cabinet unit with RCA's two-chip VIS; the page is the unit plus its service manual.
+   PICTURE: the CRT running the emulated ROM, solid live cells on a half-tone background, keypad and power switch on the side panel.
+   COLOUR and TYPE: putty cabinet, brushed-aluminium panel, teal accent (LIFE-1 walnut and red, LIFE-3 graphite and amber); Archivo + Share Tech Mono.
+   LAYOUT: cabinet first, service panel (speed, 1802 and VIS registers, page and character memory) next, then the hardware manual and ROM listing. */
+:root{color-scheme:light dark;--bg:light-dark(#ece9e3,#121314);--ink:light-dark(#1d1e20,#ebe8e2);--muted:light-dark(#5f5f5c,#aaa79f);--line:light-dark(#d3cfc6,#2a2b2d);--card:light-dark(#f7f5f0,#1a1b1d);--cab:#b9ae96;--cab2:#8a8069;--alu1:#d9d7d2;--alu2:#b6b3ac;--acc:#1f9e96;--acc2:light-dark(#11706a,#3fc0b6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:70ch}
+.mono{font-family:'Share Tech Mono',monospace}
+
+/* cabinet */
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:clamp(12px,2vw,22px);background:linear-gradient(160deg,var(--cab),var(--cab2));border-radius:26px;padding:clamp(14px,2.4vw,28px);box-shadow:0 24px 50px -22px #000b,inset 0 1px 0 #ffffff26,inset 0 -6px 0 #0004}
+.bezel{background:#111;border-radius:34px/26px;padding:clamp(10px,1.8vw,22px);box-shadow:inset 0 0 0 3px #2a2a2a,inset 0 6px 18px #000}
+.screen{position:relative;aspect-ratio:4/3;border-radius:24px/18px;overflow:hidden;background:#050605}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(90% 60% at 28% 12%,#ffffff1c,#0000 55%),radial-gradient(130% 100% at 50% 50%,#0000 62%,#000a);box-shadow:inset 0 0 22px 6px #000c}
+.screen.flat::after{background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px),radial-gradient(120% 90% at 50% 45%,#0000 60%,#0008);box-shadow:none}
+.screen.off::after{display:none}
+.panel{background:linear-gradient(90deg,var(--alu2),var(--alu1) 30%,var(--alu2) 70%,var(--alu1));border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;color:#26262a;box-shadow:inset 0 1px 0 #fff8,inset 0 -2px 0 #0003}
+.plate{font:900 22px/1 Archivo,sans-serif;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #26262a33;padding-bottom:10px}
+.plate small{font:500 12px Archivo,sans-serif;color:#55554f}
+.pwr{display:flex;align-items:center;gap:12px}
+.rocker{width:54px;height:34px;border-radius:7px;border:0;background:#26262a;position:relative;cursor:pointer;box-shadow:inset 0 2px 4px #000a}
+.rocker::before{content:"";position:absolute;left:5px;right:5px;top:5px;bottom:5px;border-radius:4px;background:linear-gradient(#4a4a4f,#2c2c30);transition:transform .12s}
+.rocker[aria-pressed=true]::before{background:linear-gradient(#5fd0c8,var(--acc))}
+.rocker:focus-visible,.key:focus-visible,.seg button:focus-visible{outline:3px solid #2f7fff;outline-offset:2px}
+.led{width:11px;height:11px;border-radius:50%;background:#4a1515;box-shadow:inset 0 1px 2px #0008}
+.led.on{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+.pwr span{font-size:13px;color:#46464a}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.key{min-height:48px;border:0;border-radius:8px;font:700 19px Archivo,sans-serif;background:linear-gradient(#f4f2ee,#d6d3cc);color:#222226;box-shadow:0 4px 0 #87847c,0 6px 10px #0005;cursor:pointer;position:relative;touch-action:none;transition:transform .05s,box-shadow .05s}
+.key small{position:absolute;left:0;right:0;bottom:3px;font:500 9.5px Archivo,sans-serif;color:#11706a;line-height:1}
+.key.fn{background:linear-gradient(#5fd0c8,var(--acc));color:#062320}
+.key.fn small{color:#06302c}
+.key.down{transform:translateY(3px);box-shadow:0 1px 0 #87847c,0 2px 4px #0006}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px #0004}
+.grill{flex:1;min-height:30px;border-radius:6px;background:repeating-linear-gradient(90deg,#0000 0 6px,#0002 6px 8px)}
+
+/* service panel */
+.svc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(14px,2.5vw,28px);margin-top:clamp(18px,3vw,30px)}
+.svc .wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(14px,2.5vw,28px);align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font:14px 'Share Tech Mono',monospace}
+.stats span:nth-child(odd){color:var(--muted)}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;font:14px 'Share Tech Mono',monospace}
+.regs b{font-weight:400;color:var(--muted);margin-right:6px}
+.regs .hl{color:var(--acc2)}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.mem{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.mem figure{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.mem figure b{color:var(--ink);font-weight:700}
+.mem canvas{image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000;max-width:100%}
+#pg0,#pg1{width:240px;aspect-ratio:240/192}#chr{width:288px;aspect-ratio:96/64}
+.mem figure.shown canvas{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.vkey{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;align-items:center;flex:1;min-width:180px}
+.vkey i{width:14px;height:14px;border-radius:2px}
+.vkey span{color:var(--muted)}
+
+/* manual */
+.manual{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.mono,td:first-child{white-space:nowrap}
+.fig{position:relative;margin:8px 0 6px}
+.fig svg{width:100%;height:auto;display:block}
+details{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px}
+pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mono',monospace;max-height:70vh}
+.scroll{overflow-x:auto;max-width:100%}
+.sheet{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;color:#222;padding:8px;margin:8px 0 6px}
+.sheet svg{display:block}.sheet:not(.fit){max-height:85vh}.sheet.fit svg{width:100%;height:auto}
+.dn{max-width:80ch;padding-left:20px}.dn li{margin:6px 0}
+#bom td:first-child{text-align:right}#bom tr.cat td{text-align:left;font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
+.bomtools .copy{margin:0 0 10px}
+.copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
+.manual a{color:var(--acc2)}
+.board{margin:8px 0 6px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#c8c8d4}
+.board img{display:block;width:100%;height:auto}
+.pending{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);max-width:80ch}
+@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.svc .wide,.cols{grid-template-columns:minmax(0,1fr)}.grill{display:none}}
+@media(max-width:600px){#bom td:nth-child(2){white-space:normal}.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.key,.rocker::before{transition:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>LIFE-2: a 40 × 24 colour Life machine on RCA's VIS</h1>
+<p class="sub">A theoretical 1980 demonstration unit: a CDP1802 with RCA's two-chip video interface system, the CDP1869 and CDP1870, built into a colour monitor cabinet, with Conway's Life in ROM. The VIS draws the picture by itself from a page of character codes, so every Life cell is one character, in any of eight colours, with no colour board and no DMA. Everything below runs on a cycle-counted emulation of that hardware, executing the real 1802 machine code.</p>
+
+<section class="cab" aria-label="LIFE-2 cabinet">
+  <div class="bezel"><div class="screen" id="scr"><canvas id="cv" width="960" height="720" aria-label="LIFE-2 display"></canvas></div></div>
+  <div class="panel">
+    <div class="plate">LIFE-2 <small>COSMAC · VIS video</small></div>
+    <div class="pwr"><button class="rocker" id="pwr" aria-pressed="true" aria-label="Power"></button><div class="led on" id="led"></div><span>Power</span></div>
+    <div class="keys" id="keys"></div>
+    <div class="legend" id="legend"></div>
+    <div class="grill" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="svc" aria-label="Service panel">
+  <div class="box">
+    <h3>Service panel</h3>
+    <div class="seg" id="speed" role="group" aria-label="Emulation speed">
+      <button data-s="1" aria-pressed="true">1× real</button><button data-s="4" aria-pressed="false">4×</button><button data-s="16" aria-pressed="false">16×</button><button data-s="0" aria-pressed="false">Max</button>
+    </div>
+    <div class="seg" role="group" aria-label="Display">
+      <button id="crt" aria-pressed="true">CRT filter</button>
+    </div>
+    <div class="stats">
+      <span>Generation</span><span id="sGen">—</span>
+      <span>Rate</span><span id="sRate">—</span>
+      <span>1802 clock</span><span id="sClk">—</span>
+      <span>Instructions/s</span><span id="sIps">—</span>
+      <span>Background</span><span id="sBg">—</span>
+      <span>Ages</span><span id="sMode">—</span>
+      <span>Page on screen</span><span id="sPage">—</span>
+      <span>VIS errors</span><span id="sErr">—</span>
+    </div>
+    <p class="note">Keyboard works too: 0–9 and A–F press the matching key. Keys 4–F are read by the ROM and reserved for later features. VIS errors counts any time the 1802 touches page or character memory while the picture is being drawn; on real hardware that access would be lost.</p>
+  </div>
+  <div class="box">
+    <h3>CDP1802 registers <span class="mono" id="where" style="font-weight:400;color:var(--muted)"></span></h3>
+    <div class="regs" id="regs"></div>
+    <h3 style="margin-top:18px">VIS registers</h3>
+    <div class="regs" id="vregs"></div>
+  </div>
+  <div class="wide">
+    <div class="box">
+      <h3>Page and character memory, live</h3>
+      <div class="mem">
+        <figure id="fg0"><canvas id="pg0" width="40" height="24" aria-label="Page 0 of page memory, one dot per character"></canvas><figcaption><b>Page 0</b> <span class="mono">F800</span> · <span id="pc0"></span></figcaption></figure>
+        <figure id="fg1"><canvas id="pg1" width="40" height="24" aria-label="Page 1 of page memory, one dot per character"></canvas><figcaption><b>Page 1</b> <span class="mono">FBC0</span> · <span id="pc1"></span></figcaption></figure>
+        <figure><canvas id="chr" width="96" height="64" aria-label="Character memory: the 128 characters as the 1870 would draw them"></canvas><figcaption><b>Character memory</b> <span class="mono">F400</span> · 128 characters, drawn with PCB set</figcaption></figure>
+      </div>
+      <p class="note">Each page is shown one dot per character, in the character's colour at the brightness of its dots. The outlined page is on screen; the ROM fills the other one, four rows a frame, then makes it the home page. Character memory shows every character as the 1870 draws it: 48 were loaded at power-on, the rest still hold what the RAM powered up with.</p>
+    </div>
+    <div class="box">
+      <h3>Where the time goes</h3>
+      <div class="stats" id="prof"></div>
+      <p class="note">Share of 1802 machine cycles over the last few seconds, by ROM routine. UPLOAD includes waiting for the display to end in each of its six frames.</p>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<section class="band manual"><div class="wrap">
+<h2>Hardware manual</h2>
+<p class="sub">RCA's video interface system is two chips. The CDP1869 makes the memory addresses and the sound; the CDP1870 makes the dots, the colour and the sync. Together they show 40 × 24 characters of 6 × 8 dots, read from a page memory of character codes and a character memory holding the shapes, with any of eight colours per character. LIFE-2 makes each Life cell one character: a solid block for a live cell, a fine checker in the background colour for a dead one.</p>
+<div class="fig" id="diag"></div>
+<div class="cols">
+  <div>
+    <h3>CPU memory map</h3>
+    <table><thead><tr><th>Address</th><th>Contents</th></tr></thead><tbody>
+      <tr><td class="mono">0000–07FF</td><td>ROM, 2716 (repeats up to 7FFF)</td></tr>
+      <tr><td class="mono">8000–83BF</td><td>Cell ages now, 40 × 24</td></tr>
+      <tr><td class="mono">8400–87BF</td><td>Cell ages next generation</td></tr>
+      <tr><td class="mono">8800–8C43</td><td>Alive flags with wrapped borders, 42 × 26</td></tr>
+      <tr><td class="mono">9000–93BF</td><td>Next picture: one page byte per cell</td></tr>
+      <tr><td class="mono">9400–9410</td><td>Age-to-page-byte table, rebuilt every redraw</td></tr>
+      <tr><td class="mono">BF80–BF8D</td><td>Variables: key state, counter digits, random seed, modes</td></tr>
+      <tr><td class="mono">BFFF ↓</td><td>Stack</td></tr>
+      <tr><td class="mono">F400–F7FF</td><td>Character memory: 128 characters × 8 lines. Outside the display only</td></tr>
+      <tr><td class="mono">F800–FFFF</td><td>Page memory: two pages of 960 character codes. Outside the display only</td></tr>
+    </tbody></table>
+    <h3>Page and character bytes</h3>
+    <table><thead><tr><th>Byte</th><th>Bits</th></tr></thead><tbody>
+      <tr><td>Page</td><td>7: PCB, the green bit · 6–0: character code</td></tr>
+      <tr><td>Character line</td><td>7: CCB1, blue · 6: CCB0, red · 5–0: six dots, bit 5 on the left</td></tr>
+      <tr><td class="mono">00–03</td><td>Solid block: a live cell (black, red, blue, violet; PCB adds green)</td></tr>
+      <tr><td class="mono">04–07</td><td>Checker: a dead cell, in the same four colours</td></tr>
+      <tr><td class="mono">08–2F</td><td>Digits 0–9 for the counter, 5 × 7 dots, four colours each</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h3>I/O</h3>
+    <table><thead><tr><th>Line</th><th>Use</th></tr></thead><tbody>
+      <tr><td class="mono">INP 1 (69)</td><td>Keypad code, low 4 bits (74C922)</td></tr>
+      <tr><td class="mono">OUT 3 (63)</td><td>1870 command, from the data bus</td></tr>
+      <tr><td class="mono">OUT 4 (64)</td><td>1869 tone, from the address bus</td></tr>
+      <tr><td class="mono">OUT 5 (65)</td><td>1869 display format and white noise, from the address bus</td></tr>
+      <tr><td class="mono">OUT 6 (66)</td><td>Page memory address: picks the character during character-memory access</td></tr>
+      <tr><td class="mono">OUT 7 (67)</td><td>Home address: the page memory location shown at the top left</td></tr>
+      <tr><td class="mono">EF1</td><td>/PREDISPLAY: low from one line before the picture to its end</td></tr>
+      <tr><td class="mono">EF3</td><td>Key held (74C922 data available)</td></tr>
+    </tbody></table>
+    <p class="note">The 1869 decodes the N lines itself. For OUT 4 to OUT 7 it takes its data from the address bus, which during an OUT carries R(X): the ROM loads the value it wants into a register, makes it X and executes OUT. The 1802's interrupt input is unused: the ROM polls EF1.</p>
+    <h3>VIS registers</h3>
+    <table><thead><tr><th>Reg</th><th>Value and meaning</th></tr></thead><tbody>
+      <tr><td class="mono">OUT 3</td><td><span class="mono">80</span>: 40 characters a row, colour bits CCB0 red, CCB1 blue, PCB green, black background, display on. <span class="mono">90</span> turns the display off</td></tr>
+      <tr><td class="mono">OUT 4</td><td><span class="mono">0080</span>: tone off</td></tr>
+      <tr><td class="mono">OUT 5</td><td><span class="mono">80C8</span>: noise off, 24 rows, two pages, 8-line characters. <span class="mono">80C9</span> adds character-memory access</td></tr>
+      <tr><td class="mono">OUT 7</td><td><span class="mono">0000</span> or <span class="mono">03C0</span>: page 0 or page 1 on screen</td></tr>
+    </tbody></table>
+  </div>
+</div>
+<h3>How a picture is made</h3>
+<p style="max-width:75ch">The VIS draws 262-line NTSC frames at 60.1 Hz. The 1870 runs from a 5.67 MHz dot crystal and hands the 1802 half of it, 2.835 MHz, so a TV line is exactly 22.5 of the 1802's machine cycles and a frame 5895. During the 192 lines of the picture the 1869 owns page and character memory: it gives the CPU no select or write strobe there, so a write is simply lost and a read finds nothing. The 1802 can reach them only in the other 70 lines, 1575 machine cycles a frame. RCA's data sheet puts it as 787 instructions.</p>
+<p style="max-width:75ch">So the ROM builds each picture in RAM first, then copies it into whichever page is not on screen: 160 bytes, four character rows, in each of six frames. It waits for EF1, /PREDISPLAY, to go high at the end of the picture. A byte is three instructions (LDA, STR, INC: 6 cycles, 17 µs), and the share for one frame, with the loop and a keypad poll, ends 47 lines after the picture, 22 lines before /PREDISPLAY falls again. In the last frame the ROM sends the new page's address with OUT 7. The 1869 reloads the home address at the start of each frame, so the whole field changes between two frames, never halfway down the screen. The emulator counts every access to page or character memory during the picture; the tests require none.</p>
+<h3>Colours and the background</h3>
+<p style="max-width:75ch">The VIS has eight colours, all at full strength, and a single background colour behind every character. With a plain green background a newborn green cell would vanish, and so would a red one on red. LIFE-2 therefore leaves the chip's background black and draws every dead cell as a checker of dots in the background colour. On a TV the fine checker blurs into a half-bright background, like LIFE-1's half-level backgrounds, and a solid live cell stands out from it even in the same hue. Key 2 changes only the character code the dead cells use.</p>
+<h3>The counter</h3>
+<p style="max-width:75ch">The VIS has no sprites, so the counter is four characters in the top-left corner: white digits from a 5 × 7 font, drawn in place of the four cells under them, as LIFE-1 does with its counter box. Those cells keep living; key 0 hides the counter and shows them.</p>
+<h3>The ROM</h3>
+<p style="max-width:75ch">The VIS has no reset input, so its registers power up holding anything. On reset the ROM first turns the display off. DISP OFF takes effect at the end of a frame, so the ROM waits out two frames, and from then on both memories are open to it at any time. It sets the format and switches the sound off, writes the codes 0–47 into page memory, then turns on character-memory access. In that mode the 1869 takes the character from the page memory location named by OUT 6, so the ROM steps OUT 6 through those codes and writes each character's eight lines, its dots ORed with its two colour bits. It blanks both pages, seeds a random-number generator from the RAM's power-up contents, turns the display back on and makes a 30% soup. Each generation slides 3-cell column sums along every row of the padded alive array. The cell's own state is part of that sum, so a total of 3 means alive next generation and 4 means the cell keeps its state. Ages go up to 16. Each redraw builds a 17-byte table from age to page byte, with entry 0 the dead-cell checker in the background colour, and one lookup makes each cell. The keypad is polled once per row and between upload frames. Keys 0, 2 and 3 stop the generation in progress and redraw straight away, and key 1 starts a new soup. One generation of the 40 × 24 field takes about 0.41 s at the real clock speed.</p>
+<h3>Keys</h3>
+<table style="max-width:75ch"><tbody>
+  <tr><td class="mono">0</td><td>Show or hide the counter (it keeps counting)</td></tr>
+  <tr><td class="mono">1</td><td>New random soup, counter back to 0000</td></tr>
+  <tr><td class="mono">2</td><td>Step the background: blue, black, green, red, as a half-tone of dead cells</td></tr>
+  <tr><td class="mono">3</td><td>Colour off and on; with colour off every live cell is white</td></tr>
+</tbody></table>
+<h2 style="margin-top:40px">Schematic</h2>
+<div id="schem">
+<p style="max-width:75ch">The schematic is drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol, and the last sheet shows the decoupling: a 0.1 µF capacitor at every IC supply pin. It has not been built.</p>
+<div class="seg" id="sheets" role="group" aria-label="Schematic sheet"></div>
+<div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
+<div class="sheet scroll" id="sheet"></div>
+<h3>Design notes</h3>
+<ul class="dn" id="notes"></ul>
+<h2 style="margin-top:40px">Bill of materials</h2>
+<div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
+<div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
+</div>
+<p class="pending" id="nosch" hidden>The schematic and bill of materials are not drawn yet: they come next, from a netlist checked pin by pin against the data sheets.</p>
+<div id="boardsec">
+<h2 style="margin-top:40px">The board</h2>
+<p style="max-width:75ch" id="boardtext"></p>
+<table style="max-width:75ch" id="boardfacts"><tbody></tbody></table>
+<div class="seg" id="views" role="group" aria-label="Board view">
+  <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button>
+</div>
+<figure class="board"><img id="boardimg" src="life2-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-2 board, angled view" loading="lazy"></figure>
+<p class="note"><span id="etchdl" hidden><a href="life2-etch-bottom.pdf" download>Copper artwork for toner transfer</a> (PDF, print at 100 %) · <a href="life2-jumpers.csv" download>Jumper list</a> (CSV) · </span><a href="life2-gerbers.zip" download>Gerber and drill files</a> (zip, for a board house). Designed from data sheets, not yet built.</p>
+</div>
+<details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
+<p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts; CDP1869/1870 NTSC line and frame timing from the RCA data sheet, /PREDISPLAY, the OUT 3–7 registers (address-bus data for the 1869), double-page mode, home address, character-memory access mode and the colour-bit modes; keypad as described above. The emulator counts every page or character memory access made during the picture.</p>
+</div></section>
+
+<script>
+%%CORE%%
+</script>
+<script>
+{
+const ROM=%%ROM%%;
+const SYMS=%%SYMS%%;
+const LISTING=%%LISTING%%;
+const $=id=>document.getElementById(id);
+const m=new LIFE2.Machine(ROM);
+const PAL=LIFE2.PAL,VW=LIFE2.W,VH=LIFE2.H;
+// NTSC raster as the 1870 draws it: 360 dots a line, the 240-dot picture from dot 60; 262 lines,
+// the picture on lines 36-227. A TV shows about 296 dots by 243 lines of that.
+const BL=28,BT=26,W=VW+BL+28,H=VH+BT+25,N=W*H;
+const V=0x3F80;                                   // VARS, as a RAM offset
+const hexc=i=>'#'+PAL[i].map(v=>v.toString(16).padStart(2,'0')).join('');
+const BKGN=['blue','black','green','red'];
+
+// ---- keypad
+const LAY=[1,2,3,12,4,5,6,13,7,8,9,14,10,0,11,15];
+const LBL={0:'counter',1:'new soup',2:'bkg',3:'colour'};
+$('keys').innerHTML=LAY.map(k=>`<button class="key${LBL[k]?' fn':''}" data-k="${k}" aria-label="Key ${k.toString(16).toUpperCase()}${LBL[k]?': '+LBL[k]:''}">${k.toString(16).toUpperCase()}${LBL[k]?`<small>${LBL[k]}</small>`:''}</button>`).join('');
+const BUCKETS=[[1,'1'],[5,'2'],[4,'3–4'],[6,'5–8'],[3,'9–15'],[7,'16+']];
+$('legend').innerHTML=BUCKETS.map(a=>`<div><i style="background:${hexc(a[0])}"></i>Age ${a[1]}</div>`).join('');
+let held=-1,downAt=0,relT=0;
+function keyDown(k){clearTimeout(relT);const busy=m.key>=0;held=k;downAt=performance.now();
+  if(busy){m.key=-1;setTimeout(()=>{if(held===k)m.key=k;},60);}else m.key=k;
+  document.querySelectorAll('.key').forEach(b=>b.classList.toggle('down',+b.dataset.k===k));}
+function keyUp(){const wait=Math.max(0,90-(performance.now()-downAt));   // the 74C922 needs a real press
+  relT=setTimeout(()=>{held=-1;m.key=-1;document.querySelectorAll('.key.down').forEach(b=>b.classList.remove('down'));},wait);}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);keyDown(+b.dataset.k);});
+$('keys').addEventListener('pointerup',keyUp);$('keys').addEventListener('pointercancel',keyUp);
+$('keys').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.key')&&!e.repeat){e.preventDefault();keyDown(+e.target.closest('.key').dataset.k);}});
+$('keys').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')keyUp();});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,textarea,.key'))return;
+  if(/^[0-9a-fA-F]$/.test(e.key)){keyDown(parseInt(e.key,16));e.preventDefault();}});
+addEventListener('keyup',e=>{if(/^[0-9a-fA-F]$/.test(e.key))keyUp();});
+
+// ---- speed, power, CRT
+let speed=1,crtOn=true,pwr=0,on=true;
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;
+  $('speed').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+function power(v){on=v;$('pwr').setAttribute('aria-pressed',v);$('led').classList.toggle('on',v);
+  if(v)m.powerOn();else m.powerOff();}
+$('pwr').addEventListener('click',()=>power(!on));
+
+// ---- CRT renderer
+const cv=$('cv'),scr=$('scr');
+const glow=new Float32Array(N*3),out=new Uint8Array(N*4);
+const off=document.createElement('canvas');off.width=W;off.height=H;
+const ox=off.getContext('2d'),oimg=ox.createImageData(W,H);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=true;return x;};
+const sx=mk(W*3,H*3),b1=mk(36,30),b2=mk(12,10);
+const VS=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;
+uniform sampler2D tA,tB,tC;uniform vec2 res;uniform float time,on,pw,lines;varying vec2 v;
+vec2 curve(vec2 uv){uv=uv*2.-1.;vec2 o=abs(uv.yx)/vec2(4.2,3.4);uv+=uv*o*o;return uv*.5+.5;}
+vec3 S(sampler2D t,vec2 uv){return pow(texture2D(t,vec2(uv.x,1.-uv.y)).rgb,vec3(2.2));}
+float hash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  if(on<.5){gl_FragColor=vec4(texture2D(tA,vec2(v.x,1.-v.y)).rgb*pw,1.);return;}
+  vec2 uv=curve(v);
+  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  vec2 ca=(uv-.5)*vec2(.004,.002);
+  vec3 c=vec3(S(tA,uv+ca).r,S(tA,uv).g,S(tA,uv-ca).b);
+  vec3 b=.65*S(tB,uv)+.35*S(tC,uv);
+  float lum=dot(c,vec3(.3,.59,.11));
+  float s=abs(sin(uv.y*lines*3.14159));
+  float scan=mix(.5,1.,pow(s,mix(1.4,.4,clamp(lum*1.5,0.,1.))));
+  c=c*scan*1.3+b*.34;
+  if(res.x>520.){float m=mod(gl_FragCoord.x,3.);
+    c*=(m<1.?vec3(1.,.82,.82):m<2.?vec3(.82,1.,.82):vec3(.82,.82,1.))*1.1;}
+  vec2 e=uv*(1.-uv);c*=pow(clamp(e.x*e.y*18.,0.,1.),.22);
+  c*=1.+.016*sin(time*62.8)+.008*sin(time*7.3);
+  c*=pw;
+  c=pow(max(c,0.),vec3(1./2.2));
+  c+=(hash(gl_FragCoord.xy+fract(time)*91.)-.5)*.03+vec3(.01,.014,.012)*pw;
+  gl_FragColor=vec4(c,1.);}`;
+let gl=null,U={},tx;
+try{
+  gl=cv.getContext('webgl',{antialias:false});
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw 'link';
+  gl.useProgram(pr);
+  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  tx=['tA','tB','tC'].map((n,u)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(pr,n),u);return t;});
+  for(const n of ['res','time','on','pw','lines'])U[n]=gl.getUniformLocation(pr,n);
+}catch(err){gl=null;}
+const cx=gl?null:cv.getContext('2d');
+if(!gl)scr.classList.add('flat');
+const sizer=new ResizeObserver(()=>{const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.max(64,Math.round(scr.clientWidth*d));cv.height=Math.max(48,Math.round(scr.clientHeight*d));});
+sizer.observe(scr);
+$('crt').addEventListener('click',e=>{crtOn=!crtOn;e.currentTarget.setAttribute('aria-pressed',crtOn);
+  scr.classList.toggle('off',!crtOn);if(!gl)scr.classList.toggle('flat',crtOn);});
+
+function present(dt,t){
+  const f=m.frame,k=crtOn?Math.pow(.55,dt/16.7):0,up=crtOn?1-Math.pow(.08,dt/16.7):1;
+  const bd=m.powered&&!m.dispOff?PAL[(m.cmd&4)|(m.cmd&2)|(m.cmd&1)]:PAL[0];   // outside the picture: the background colour
+  for(let y=0,i=0;y<H;y++){
+    const fy=y-BT,inY=fy>=0&&fy<VH;
+    for(let x=0;x<W;x++,i++){
+      const fx=x-BL,c=inY&&fx>=0&&fx<VW?PAL[f[fy*VW+fx]]:bd,j=i*3,o=i*4;
+      for(let q=0;q<3;q++){const tg=c[q],g=glow[j+q];glow[j+q]=tg>=g?g+(tg-g)*up:g*k+tg*(1-k);out[o+q]=glow[j+q];}
+      out[o+3]=255;}}
+  oimg.data.set(out);ox.putImageData(oimg,0,0);
+  if(gl){
+    sx.imageSmoothingEnabled=false;sx.drawImage(off,0,0,W*3,H*3);
+    b1.drawImage(off,0,0,36,30);b2.drawImage(b1.canvas,0,0,12,10);
+    [sx.canvas,b1.canvas,b2.canvas].forEach((c,u)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,tx[u]);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);});
+    gl.viewport(0,0,cv.width,cv.height);
+    gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.time,t/1000);gl.uniform1f(U.on,crtOn?1:0);gl.uniform1f(U.pw,pwr);gl.uniform1f(U.lines,H);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }else{cx.imageSmoothingEnabled=false;cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);cx.globalAlpha=pwr;cx.drawImage(off,0,0,cv.width,cv.height);}
+}
+
+// ---- page and character memory
+// The colour a character's dots get (Table 3, COLB = 00: CCB0 red, CCB1 blue, PCB green)
+const dotCol=(cb,pcb)=>((cb>>6)&1)<<2|((cb>>7)&1)<<1|pcb;
+const pgx=[0,1].map(i=>$('pg'+i).getContext('2d')),pimg=[0,1].map(i=>pgx[i].createImageData(40,24));
+const chx=$('chr').getContext('2d'),cimg=chx.createImageData(96,64);
+function memMap(){
+  const pm=m.pmem,cm=m.cmem,pw=m.powered;
+  for(let p=0;p<2;p++){const d=pimg[p].data;
+    for(let i=0;i<960;i++){const b=pm[p*960+i],ch=(b&0x7F)<<3;let dots=0;
+      for(let l=0;l<8;l++){let v=cm[ch|l]&0x3F;while(v){dots+=v&1;v>>=1;}}
+      const c=PAL[dotCol(cm[ch],b>>7)],s=pw?.15+.85*dots/48:0,o=i*4;
+      d[o]=c[0]*s;d[o+1]=c[1]*s;d[o+2]=c[2]*s;d[o+3]=255;}
+    pgx[p].putImageData(pimg[p],0,0);}
+  const shown=pw?(m.homeShown>=960?1:0):-1;
+  for(let p=0;p<2;p++){$('fg'+p).classList.toggle('shown',p===shown);$('pc'+p).textContent=!pw?'—':p===shown?'on screen':'being drawn';}
+  const d=cimg.data;
+  for(let c=0;c<128;c++)for(let l=0;l<8;l++){const cb=cm[c*8+l],col=PAL[dotCol(cb,1)];
+    for(let x=0;x<6;x++){const on=pw&&(cb>>(5-x))&1,o=(((c>>4)*8+l)*96+(c&15)*6+x)*4;
+      d[o]=on?col[0]:12;d[o+1]=on?col[1]:12;d[o+2]=on?col[2]:14;d[o+3]=255;}}
+  chx.putImageData(cimg,0,0);
+}
+
+// ---- profile: sample the routine the 1802 is in
+const ROUT=[['RESET','RESET'],['POLL','POLLX'],['START','START'],['CHARS','CHARS'],['LOOP','LOOP'],['SOUP','SOUP'],['COPY','COPY'],['RENDER','RENDER'],['UPLOAD','UPLOAD'],['COMPUTE','COMPUTE'],['tables','COLTAB']].map(([n,l])=>[n,SYMS[l]]).sort((a,b)=>a[1]-b[1]);
+const where=pc=>{let r='';for(const [n,a] of ROUT)if(pc>=a)r=n;return pc<0x800?r:'';};
+const prof={};let profN=0;
+function sample(){const w=where(m.r[m.p])||'?';prof[w]=(prof[w]||0)+1;profN++;
+  if(profN>4000){for(const k in prof)prof[k]*=.5;profN*=.5;}}
+
+// ---- service panel
+const hx=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
+let lastGenCount=0,genRate=0,lastInstr=0,lastStatT=performance.now(),ips=0,prevGen=-1;
+const genVal=()=>{const r=m.ram;return r[V+5]*1000+r[V+6]*100+r[V+7]*10+r[V+8];};
+function stats(now){
+  if(!m.powered){$('sGen').textContent='—';$('regs').innerHTML='';$('vregs').innerHTML='';$('where').textContent='power off';$('sPage').textContent='—';return;}
+  const g=genVal();
+  if(g!==prevGen){const d=(g-prevGen+10000)%10000;if(prevGen>=0&&d<500)lastGenCount+=d;prevGen=g;}
+  const dt=(now-lastStatT)/1000;
+  if(dt>=1){genRate=lastGenCount/dt;lastGenCount=0;ips=(m.instr-lastInstr)/dt;lastInstr=m.instr;lastStatT=now;}
+  $('sGen').textContent=String(g).padStart(4,'0')+(m.ram[V+3]?'':' (counter hidden)');
+  $('sRate').textContent=genRate?genRate.toFixed(2)+' gen/s':'—';
+  $('sClk').textContent=speed?(LIFE2.CLOCK*speed/1e6).toFixed(3)+' MHz'+(speed>1?' (sped up)':''):'as fast as possible';
+  $('sIps').textContent=Math.round(ips).toLocaleString();
+  $('sBg').textContent=BKGN[m.ram[V+12]&3]+' half-tone';
+  $('sMode').textContent=m.ram[V+4]?'no colour':'six colour bands';
+  $('sPage').textContent=m.homeShown>=960?'1 (home 03C0)':'0 (home 0000)';
+  $('sErr').textContent=m.visErr===0?'0 (clean)':String(m.visErr);
+  const r=m.r,pc=r[m.p];
+  let h='';for(let i=0;i<16;i++)h+=`<div class="${i===m.p?'hl':''}"><b>R${hx(i,1)}</b>${hx(r[i],4)}</div>`;
+  h+=`<div><b>D</b>${hx(m.d,2)}</div><div><b>DF</b>${m.df}</div><div><b>P</b>${hx(m.p,1)}</div><div><b>X</b>${hx(m.x,1)}</div>`;
+  h+=`<div><b>EF1</b>${m.ef(1)?1:0}</div><div><b>EF3</b>${m.key>=0?1:0}</div><div><b>Q</b>${m.q}</div><div><b>IE</b>${m.ie}</div>`;
+  $('regs').innerHTML=h;$('where').textContent='· in '+(where(pc)||'?');
+  const ln=m.line(m.fc),zone=m.dispOff?'display off':ln>=LIFE2.DISP0&&ln<LIFE2.DISP1?'picture':ln===LIFE2.DISP0-1?'predisplay':'free';
+  $('vregs').innerHTML=`<div><b>OUT3</b>${hx(m.cmd,2)}</div><div><b>OUT4</b>${hx(m.tone,4)}</div><div><b>OUT5</b>${hx(m.fmt,4)}</div><div><b>PMA</b>${hx(m.pma,3)}</div>`
+    +`<div><b>HMA</b>${hx(m.hma,3)}</div><div><b>LINE</b>${String(ln).padStart(3,'0')}</div><div style="grid-column:span 2"><b>NOW</b>${zone}</div>`;
+  const tot=Object.values(prof).reduce((a,b)=>a+b,0)||1;
+  $('prof').innerHTML=Object.entries(prof).sort((a,b)=>b[1]-a[1]).filter(e=>e[1]/tot>=.005)
+    .map(([k,n])=>`<span>${k}</span><span>${(100*n/tot).toFixed(1)}%</span>`).join('');
+}
+
+// ---- main loop
+let last=performance.now(),statT=0,memT=0,owe=0;
+const CPS=LIFE2.CLOCK/8,SLICE=500;
+function run(n){while(n>0){const s=Math.min(n,SLICE);m.run(s);n-=s;sample();}}
+function loop(t){
+  const dt=Math.min(t-last,100);last=t;
+  pwr+=((on?1:0)-pwr)*(1-Math.pow(on?.93:.8,dt/16.7));
+  if(m.powered){
+    if(speed){owe+=dt/1000*CPS*speed;const n=Math.floor(owe);owe-=n;run(n);}
+    else{const t0=performance.now();do run(LIFE2.FRAME*4);while(performance.now()-t0<11);}
+  }
+  present(dt,t);
+  if(t-statT>120){statT=t;stats(t);}
+  if(t-memT>200){memT=t;memMap();}
+  requestAnimationFrame(loop);
+}
+// manual
+$('romsize').textContent=%%USED%%;
+$('lst').textContent=LISTING;
+$('cpy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(LISTING);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked: select the text instead';}});
+const SCH=%%SCHEM%%;
+if(!SCH){$('schem').hidden=true;$('nosch').hidden=false;}
+else{
+  $('sheets').innerHTML=SCH.titles.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${t.replace(/^Sheet (\d): /,'$1 · ')}</button>`).join('');
+  const showSheet=i=>{$('sheet').innerHTML=SCH.svgs[i];$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));};
+  $('sheets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showSheet(+b.dataset.i);});
+  $('sheet').classList.add('fit');
+  $('fit').addEventListener('click',e=>{const f=$('sheet').classList.toggle('fit');e.currentTarget.setAttribute('aria-pressed',f);});
+  showSheet(0);
+  const CAT=r=>/^U/.test(r)?'Integrated circuits':/^(Y|D|Q)\d/.test(r)?'Other semiconductors':/^R/.test(r)?'Resistors':/^C/.test(r)?'Capacitors':'Connectors, switches and hardware';
+  const ORDER=['Integrated circuits','Other semiconductors','Resistors','Capacitors','Connectors, switches and hardware'];
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let bh='';for(const c of ORDER){const rows=SCH.bom.filter(r=>CAT(r.refs)===c);if(!rows.length)continue;
+    bh+=`<tr class="cat"><td colspan="4">${c}</td></tr>`+rows.map(r=>`<tr><td>${r.qty}</td><td class="mono">${esc(r.refs)}</td><td>${esc(r.part)}</td><td>${esc(r.desc)}</td></tr>`).join('');}
+  $('bom').tBodies[0].innerHTML=bh;
+  const csv=['Qty,Reference,Part,Description',...ORDER.flatMap(c=>SCH.bom.filter(r=>CAT(r.refs)===c)).map(r=>[r.qty,r.refs,r.part,r.desc].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+  $('cpybom').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+  $('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
+  $('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+}
+const BOARD=%%BOARD%%;
+const BTEXT={
+ double:'A two-layer board with plated-through holes, laid out to period rules: wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. It is the board a kit supplier of 1982 would have had made. The parts are grouped by the buses that join them, not by the block diagram: RAM, ROM, address latch and CPU along the top, glue logic in the middle with the VDP\'s bus buffer right under the CPU\'s data pins, and VRAM beside the VDP\'s memory pins along the bottom. The layout and routing come from the same netlist as the schematic, Freerouting routes it, and ground fills the spare copper on both sides. A check confirms that every pad carries the schematic\'s net, and KiCad\'s design-rule check passes with no errors. A single-sided version for home etching, with wire jumpers, is in progress.',
+ single:'A single-sided board a hobbyist of 1980 could make at home: copper on the bottom only, wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. Where the copper can\'t get through, an insulated wire jumper on the component side does, drawn on the silkscreen between its holes. The parts are grouped by the buses that join them, interchangeable pins are swapped to cut crossings, and Freerouting routes it with a costly second layer; each stretch it puts there becomes a jumper. Ground fills the spare copper. A check confirms that every pad carries the schematic\'s net, KiCad counts each jumper as a connection, and its design-rule check passes with no errors.'};
+if(!BOARD)$('boardsec').hidden=true;
+if(BOARD){$('boardtext').textContent=BTEXT[BOARD.style]||'';$('etchdl').hidden=BOARD.style!=='single';
+  const rows=[['Size',`${BOARD.width_mm} × ${BOARD.height_mm} mm`],['Copper',BOARD.layers],
+  ['Tracks',`${BOARD.signal_mm} mm signals, ${BOARD.power_mm} mm power, ${BOARD.clearance_mm} mm clearance`],
+  BOARD.style==='single'?['Wire jumpers',`${BOARD.jumpers}, about ${(BOARD.jumper_mm/1000).toFixed(1)} m of wire in all`]:['Vias',`${BOARD.vias}`]];
+  $('boardfacts').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
+const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  $('boardimg').src=`life2-${v}.jpg`;$('boardimg').alt=`3D render of the LIFE-2 board, ${ALT[v]}`;
+  $('views').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+$('diag').innerHTML=`<svg viewBox="0 0 900 310" role="img" aria-label="Block diagram: 1802, ROM, RAM and keypad on the bus. The CDP1869 addresses page memory, whose character codes address character memory; the CDP1870 turns the dots into composite video for the CRT and times the 1869">
+<style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--acc);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--acc);stroke-width:2;fill:none}</style>
+<line class="ln" x1="40" y1="135" x2="690" y2="135"/><text class="s" x="560" y="127">address + data bus</text>
+<rect class="bx" x="40" y="20" width="130" height="70" rx="8"/><text class="t" x="56" y="50">CDP1802</text><text class="s" x="56" y="72">CPU, 2.835 MHz</text>
+<rect class="bx" x="190" y="20" width="110" height="70" rx="8"/><text class="t" x="206" y="50">2716 ROM</text><text class="s" x="206" y="72">Life program</text>
+<rect class="bx" x="320" y="20" width="110" height="70" rx="8"/><text class="t" x="336" y="50">62256</text><text class="s" x="336" y="72">RAM</text>
+<rect class="bx" x="450" y="20" width="130" height="70" rx="8"/><text class="t" x="466" y="50">MM74C922</text><text class="s" x="466" y="72">hex keypad, EF3</text>
+<rect class="ac" x="40" y="185" width="140" height="70" rx="8"/><text class="t" x="56" y="215">CDP1869</text><text class="s" x="56" y="237">addresses, sound</text>
+<rect class="bx" x="215" y="185" width="135" height="70" rx="8"/><text class="t" x="231" y="215">Page mem</text><text class="s" x="231" y="237">2 KB of codes</text>
+<rect class="bx" x="385" y="185" width="135" height="70" rx="8"/><text class="t" x="401" y="215">Char mem</text><text class="s" x="401" y="237">1 KB of shapes</text>
+<rect class="ac" x="555" y="185" width="140" height="70" rx="8"/><text class="t" x="571" y="215">CDP1870</text><text class="s" x="571" y="237">dots, colour, sync</text>
+<rect class="bx" x="740" y="185" width="140" height="70" rx="14"/><text class="t" x="756" y="215">Colour CRT</text><text class="s" x="756" y="237">composite video</text>
+<path class="ln" d="M105 90V135M245 90V135M375 90V135M515 90V135M110 135V185M282 135V185M625 135V185"/>
+<path class="lr" d="M180 220H215M350 220H385M520 220H555M695 220H740M625 255V285H110V255"/>
+<text class="s" x="300" y="300">dot and line timing</text>
+</svg>`;
+power(true);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
