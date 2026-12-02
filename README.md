@@ -8,9 +8,9 @@ emulator that runs in the browser, a schematic and a bill of materials.
 |--------|------------------------------------|------------|--------------------------------|
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
 | LIFE-2 | CDP1869/1870 VIS (NTSC or PAL)     | 40 × 24    | Planned                        |
-| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Planned, KiCad PCB target      |
+| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | ROM, emulator, web page; schematic and KiCad PCB next |
 
-The site, with the comparison and the running LIFE-1 unit, is published to
+The site, with the comparison and the running LIFE-1 and LIFE-3 units, is published to
 GitHub Pages from `main`.
 
 ## The rules all three follow
@@ -24,12 +24,15 @@ The unit powers on and runs Life from ROM. Cells are coloured by age:
 - `3` toggles colour; with colour off every live cell is white (from the next generation)
 
 Keys 4–F are read and reserved for future features such as starting patterns.
+LIFE-3 uses key 4 for a fine age ramp (every age 1–15 its own colour); the
+six-band rule above stays the default.
 
 ## Building
 
 The dev container (VS Code with the Dev Containers extension, or GitHub
 Codespaces) has everything: Python, Node 20, KiCad 10 with its libraries and
-`kicad-cli`, Java and the Freerouting autorouter, a browser desktop on port
+`kicad-cli`, Java and the Freerouting autorouter, Playwright with headless
+Chromium for page screenshots (`make shots`), a browser desktop on port
 6080 for the KiCad GUI (password `vscode`), and Claude Code. The first build
 takes a while because of KiCad.
 
@@ -46,6 +49,7 @@ and site work, then:
 make test    # assemble the ROM, check the netlist, run the emulator tests
 make site    # build the Pages site into dist/
 make serve   # preview it on http://localhost:8000
+make shots   # screenshot every page into build/shots/ (Playwright)
 make tools   # show toolchain versions
 ```
 
@@ -60,7 +64,7 @@ variants/cdp1864/         LIFE-1
   web/page.html           page template (cabinet, CRT renderer, manual)
   test/test.js            emulator tests against a reference Life
 variants/cdp1869-vis/     LIFE-2 (planned)
-variants/tms9918/         LIFE-3 (planned)
+variants/tms9918/         LIFE-3: rom/, emu/, web/, test/ (hw/ next)
 scripts/build_site.py     builds dist/ for GitHub Pages
 site/index.html           comparison landing page
 ```

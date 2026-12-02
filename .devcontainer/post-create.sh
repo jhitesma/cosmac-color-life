@@ -38,6 +38,15 @@ else
   echo "Freerouting: download failed; get the jar from https://github.com/freerouting/freerouting/releases"
 fi
 
+# Playwright + headless Chromium, for screenshots of the built site
+# (`make shots`). Installed globally so the repo carries no node_modules;
+# --with-deps pulls Chromium's system libraries through sudo apt.
+if npm install -g playwright@1 >/dev/null && playwright install --with-deps chromium >/dev/null; then
+  echo "Playwright: $(playwright --version)"
+else
+  echo "Playwright: install failed; run: npm install -g playwright@1 && playwright install --with-deps chromium"
+fi
+
 # Build and test everything once so the container starts in a known-good state.
 make all
 

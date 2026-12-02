@@ -31,6 +31,11 @@ clean:
 serve: site
 	$(PY) -m http.server -d dist 8000
 
+# Screenshots of the built site into build/shots/ (needs Playwright; see post-create)
+.PHONY: shots
+shots: site
+	$(NODE) scripts/screenshot.js build/shots
+
 # Report the toolchain versions (ROM/emulator and PCB tools)
 .PHONY: tools
 tools:
@@ -41,3 +46,4 @@ tools:
 	@echo "java:        $$(java -version 2>&1 | grep -i version | head -n1 || echo not installed)"
 	@echo "freerouting: $$(test -f $$HOME/.local/share/freerouting/freerouting.jar && echo installed || echo 'not installed')"
 	@echo "claude:      $$(claude --version 2>/dev/null || echo 'not installed')"
+	@echo "playwright:  $$(playwright --version 2>/dev/null || echo 'not installed')"

@@ -1,6 +1,20 @@
-# LIFE-3: TMS9918A (planned, PCB target)
+# LIFE-3: TMS9918A
 
-TI's video display processor on two 1802 I/O ports, with its interrupt
-polled on an EF line, after dmadole's 1802-Mini-9918-Video card. Multicolour
-mode gives a 64 × 48 field of 4 × 4-pixel blocks, each its own colour from
-15. A KiCad schematic and PCB will live here.
+TI's video display processor on two 1802 I/O ports (2 = VRAM data, 3 =
+control/status, N0 on MODE), with its interrupt polled on EF1, after dmadole's
+1802-Mini-9918-Video card. Multicolour mode gives a 64 × 48 field of
+4 × 4-pixel blocks, each its own colour from 15. The VDP refreshes from its
+own 16 KB, so there is no DMA and no sync rule for the 1802 to keep.
+
+- `rom/life.asm` Life ROM. Builds the pattern table in RAM and streams it at
+  vertical blank; the generation counter is four hardware sprites (two
+  16 × 16 digit pairs plus their drop shadows, the VDP's per-line limit).
+  Key 4 toggles a fine 15-colour age ramp.
+- `emu/core.js` 1802 + TMS9918A (registers, VRAM ports, multicolour, sprites
+  with priority and the four-per-line limit) + keypad. `vdpErr` counts illegal
+  register writes; the tests require 0.
+- `web/page.html` the unit's page: CRT with the VDP border, keypad, 1802 and
+  VDP registers, live VRAM map, per-routine profile, manual.
+- `test/test.js` generations against a reference Life, pixel-exact picture
+  checks for every mode and the counter, keys.
+- `hw/` next: netlist, schematic and BOM (`schem.py`), then the KiCad PCB.

@@ -10,7 +10,13 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - `make test` assembles the ROM, runs the netlist connectivity check and the
   emulator tests. Run it before every commit; CI runs the same thing.
 - `make site` builds `dist/`; `make serve` previews it on port 8000.
-- `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting).
+- `make shots` builds the site and screenshots every page (desktop + phone) into
+  `build/shots/` with headless Chromium; fails on page errors or sideways scroll.
+  Use it to check web changes by eye.
+- `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
+  Playwright).
+- Tools found missing mid-session go into the dev container (`.devcontainer/`)
+  so they survive rebuilds, not just installed by hand.
 
 ## Layout
 
