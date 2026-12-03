@@ -33,11 +33,10 @@ LIFE-0 is black and white: no ages, keys 0 and 1 as above, key 2 inverts the
 picture, and key 3 is reserved. Its keypad is wired as on the ELF II (INP 4,
 EF4).
 
-## Add-on cards
+## Related
 
-`cards/cosmac-vdp/` is a modern video card for any 1802 system: DVI output,
-switchable resolutions, text, tiles and bitmaps, on a generic 20-pin header.
-Its specification (`SPEC.md`, v0.1 draft) comes first; an RP2350 build follows.
+The COSMAC VDP, a modern DVI video card for any 1802 system, started here and
+now has its own repo: [jhitesma/cosmac-vdp](https://github.com/jhitesma/cosmac-vdp).
 
 ## Building
 

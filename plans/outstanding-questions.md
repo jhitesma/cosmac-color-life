@@ -266,6 +266,10 @@ board 258 × 197 mm, 130 vias, 523 pads; colour board 237 × 148 mm, 119 vias,
 483 pads; DRC 0 errors each. Tagged rev-c.
 
 ### Q-22 · COSMAC VDP: a modern, general-purpose video card for the 1802
+**Moved 2026-12-03 (user):** the card has its own repo,
+jhitesma/cosmac-vdp, with `cards/cosmac-vdp/` history kept by subtree split.
+Its open items continue in that repo's `plans/outstanding-questions.md`; this
+entry stays as history.
 **Raised 2026-12-02 (user):** besides period video chips, a modern video
 option for 1802 systems in general, not tuned only for Life, with resolution
 switchable on the fly (resolution vs speed).

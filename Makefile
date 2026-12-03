@@ -25,7 +25,7 @@ schematic: $(B0) $(B) $(B2) $(B3)
 	$(PY) variants/cdp1869-vis/hw/schem.py $(B2)/schem.json
 	$(PY) variants/tms9918/hw/schem.py $(B3)/schem.json
 
-test: rom schematic vdp-test
+test: rom schematic
 	$(NODE) variants/cdp1861/test/test.js
 	$(NODE) variants/cdp1864/test/test.js
 	$(NODE) variants/cdp1869-vis/test/test.js
@@ -60,23 +60,6 @@ pcb3: schematic
 pcb-single: schematic
 	tools/make_pcb.sh variants/tms9918/hw single variants/tms9918/hw/pcb-single $(B3)/pcb-single
 
-# COSMAC VDP card (cards/cosmac-vdp). vdp-test needs only a host C compiler
-# and runs in `make test`; vdp-fw needs the ARM toolchain and PICO_SDK_PATH
-# (both in the dev container) and writes build/vdp/fw/cosmac_vdp.uf2.
-VDP := cards/cosmac-vdp
-CC ?= cc
-.PHONY: vdp-test vdp-fw
-vdp-test:
-	mkdir -p build/vdp
-	$(CC) -std=c11 -Wall -Wextra -Werror -O2 -o build/vdp/pattern_test \
-	  $(VDP)/firmware/test/pattern_test.c $(VDP)/firmware/src/pattern.c
-	build/vdp/pattern_test build/vdp/testpattern.ppm
-	$(PY) $(VDP)/bringup/wiring.py build/vdp/wiring.svg
-vdp-fw:
-	cmake -S $(VDP)/firmware -B build/vdp/fw -G Ninja
-	ninja -C build/vdp/fw
-	@ls -l build/vdp/fw/cosmac_vdp.uf2
-
 # Screenshots of the built site into build/shots/ (needs Playwright; see post-create)
 .PHONY: shots
 shots: site
@@ -92,6 +75,4 @@ tools:
 	@echo "java:        $$(java -version 2>&1 | grep -i version | head -n1 || echo not installed)"
 	@echo "freerouting: $$(test -f $$HOME/.local/share/freerouting/freerouting.jar && echo installed || echo 'not installed')"
 	@echo "claude:      $$(claude --version 2>/dev/null || echo 'not installed')"
-	@echo "arm-gcc:     $$(arm-none-eabi-gcc --version 2>/dev/null | head -n1 || echo 'not installed')"
-	@echo "pico-sdk:    $${PICO_SDK_PATH:-not set}"
 	@echo "playwright:  $$(playwright --version 2>/dev/null || echo 'not installed')"
