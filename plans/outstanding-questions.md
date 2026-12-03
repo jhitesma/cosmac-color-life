@@ -293,6 +293,13 @@ adapters and EF choices.
 (2 MB PSRAM, ordered; no USB adapter): USB, BOOTSEL and RUN wired from
 header P2 on the breadboard. 2 MB covers every spec mode. The RP2350-Tiny is
 no longer needed.
+**Progress 2026-12-02:** bring-up wiring (`cards/cosmac-vdp/bringup/`,
+netlist + SVG + BRINGUP.md: USB, BOOTSEL and RUN on P2; GPIO 12-19 through
+270 Ω to an HDMI breakout) and firmware skeleton (`cards/cosmac-vdp/firmware/`:
+640 × 480 60 Hz RGB332 DVI from HSTX, test pattern, moving box, LED, status
+over USB serial). `make vdp-fw` builds it with Pico SDK 2.3.1 (now in the dev
+container); `make test` runs the pattern test and wiring check on the host.
+Untested on hardware until the board arrives.
 **Open:** confirm the Membership Card's 30-pin header assignments (does it
 carry N0-N2, TPB, MRD and the data bus?) and the AVI Elf II's port decoding
 from their schematics; whether port 3 (N0) disturbs an 1861 on these hosts;
