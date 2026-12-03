@@ -250,6 +250,17 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
 - The groups.io cosmacelf thread on why the ELF II clock is poor
   (topic 122360103) could not be read (groups.io blocks automated fetches). If the
   user pastes its key points, check them against the Pierce-oscillator choice.
+  **Progress 2026-12-03:** the user captured messages 21-40 of the related thread
+  "PCBs available" (topic 107028494, Sept 2024, the user's own clock trouble) as a
+  PDF. The points made there: on the AVI ELF II schematic R36 pulls up the 74HC74's D
+  input, where the CLK input needed it (the 74LS00 can't reach a CMOS high); either
+  add 10 kΩ on the 74HC74's CLK or use a 74LS74 (or a 74HCT74); buffered gates
+  (74HC00) are poor crystal oscillators and unbuffered CMOS (4069, 74HCU04) good; a
+  CD4013 is only rated 3.5 MHz; 680 Ω suits an LS oscillator better than 470 Ω. One
+  poster's LS/HC combinations: 74HC74 + 74HC00 boots at both 3.58 and 8 MHz but
+  wasn't stable for Pixie video. All of this supports Rev C's all-CMOS clock
+  (74HCU04 Pierce, 74HC74). For the ELF II test run, the user's own board may still
+  have the R36 problem. Messages 41-106 not read yet.
 **Until resolved:** LIFE-0 is the build candidate; nothing here has been built or
 measured, only emulated and DRC-checked.
 

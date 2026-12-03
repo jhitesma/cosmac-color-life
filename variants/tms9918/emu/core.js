@@ -164,7 +164,7 @@ const LIFE3 = (() => {
         case 0x6:
           if (n === 0) r[this.x] = (r[this.x] + 1) & 0xFFFF;
           else if (n < 8) { this.out(n, this.read(r[this.x])); r[this.x] = (r[this.x] + 1) & 0xFFFF; }
-          else if (n > 8) { const v = this.inp(n - 8); this.write(r[this.x], v); this.d = v; }
+          else { const v = this.inp(n - 8); this.write(r[this.x], v); this.d = v; }   // 68 (undefined): INP with N = 0, as Emma 02
           break;
         case 0x7: this.op7(n); break;
         case 0x8: this.d = r[n] & 0xFF; break;
