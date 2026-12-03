@@ -284,8 +284,13 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
   or without the monitor's 75 Ω") is wrong. **Open:** add a buffer (e.g. an emitter
   follower with a 75 Ω back-termination) to both LIFE-0 boards, or document a
   high-impedance input only. Check LIFE-1/2/3's video outputs the same way.
-- **Open (user):** which 1861 is on hand, a real CDP1861 or an AVI1861? Does the
-  AVI1861 work now?
+- **Resolved 2026-12-03 (user):** no real CDP1861 (near impossible to find); the user
+  has several working AVI1861s (dmadole/AVI1861: drop-in 24-pin DIP with two 22V10
+  PLDs, 74HC4040, CD4014 shift register). The first ELF II test and a LIFE-0 build
+  use an AVI1861 in the 1861 socket. Differences from the CDP1861 to keep in mind:
+  rev B1 makes an 8-line vertical sync (the 1861 makes 16); the CD4014 gives a
+  CMOS-strength dot output like the 1861's, but the sync comes from a PLD (stronger).
+  Neither changes the ROM's interrupt or DMA timing.
 **Until resolved:** LIFE-0 is the build candidate; nothing here has been built or
 measured, only emulated and DRC-checked.
 
