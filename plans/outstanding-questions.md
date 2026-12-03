@@ -418,6 +418,17 @@ buffer for ports 2/3 and '244 + 33 Ω on N0–N2/MRD/TPB into the ribbon,
 110 × 80 mm, two layers, 0.2/0.15 mm rules, 150 vias, DRC clean, pads match.
 Open: whether the card has CLKOUT running within the MAX811's 140 ms; the PLCC
 and 7 × 5 mm oscillator have no KiCad 3D model (plain blocks in the renders).
+**Progress 2026-12-03:** the cosmac-vdp agent reviewed #1 and #2 (accept, for
+SPEC v0.3; clock steps "nearest within ~2%"; CAPS bit for CLKOUT; spec guarantees
+a measured rate, and the card reports the host clock it is verified at, which
+LIFE-4's ROM should then cap key 6 to). Replied on both from the CDP1802 data
+sheet (File 1305.2): reset clears I/N/Q/IE while held, but X, P, R(0) are reset
+by the 9-clock initialization cycle after CLEAR rises, and Fig. 24 asks for the
+clock running before release. Proposed: the spec promises CLKOUT within 100 ms of
++5 V on J1, and hosts hold CLEAR longer (LIFE-4: MAX811, 140 ms min), so J1 is
+unchanged. Also corrected: at 5 V the 1802A/AC are rated 3.2 MHz and the BC 5 MHz;
+6.4 MHz is the 1802A at 10 V. LIFE-4 to-do after v0.3: vendor refresh, drop the
+CardVDP subclass, read CAPS and the verified-clock field, cap key 6.
 **Open, speed:** the 1802's time splits roughly 1/3 drawing changes, 2/3
 Life. The next large gain would be skipping bytes whose neighbourhood did
 not change in the last generation (ash and still lifes); the rolling sums
