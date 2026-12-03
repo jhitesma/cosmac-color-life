@@ -4,8 +4,9 @@ The modern unit. A CDP1802ACE on a small host board (ROM, RAM, keypad), with
 the COSMAC VDP card ([jhitesma/cosmac-vdp](https://github.com/jhitesma/cosmac-vdp))
 on its 20-pin J1 header: 640 × 480 DVI, 256 KB of video memory, a 256-colour
 palette, two layers, a blitter, and the 1802's clock on CLKOUT (1.8 to 12 MHz,
-set by the ROM). The card has not run on hardware yet, so this unit lives on
-the `life-4-vdp` branch and can be dropped if the card does not work out.
+set by the ROM). The card has not run on hardware yet; if it does not work
+out, this unit goes with it. (Built on the `life-4-vdp` branch, merged to
+`main` on 2026-12-03.)
 
 - `rom/life.asm` Life ROM (32 KB image, about 3.5 KB used). 320 × 232 cells
   (2 × 2 pixels) or 160 × 116 (4 × 4), key 5. Bit-sliced Life, 8 cells a byte.

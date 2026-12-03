@@ -13,8 +13,8 @@ emulator that runs in the browser, a schematic and a bill of materials.
 | LIFE-4 | COSMAC VDP (DVI, modern), 1802ACE at up to 12 MHz | 320 × 232 or 160 × 116 | ROM and emulator on the card's reference model; card untested, host board not drawn |
 
 The site, with the comparison and all the running units, is published to
-GitHub Pages from `main`. LIFE-4 lives on the `life-4-vdp` branch until the
-COSMAC VDP card has worked on hardware.
+GitHub Pages from `main`. LIFE-4 depends on the COSMAC VDP card, which has
+not run on hardware yet; its hardware waits for the card.
 
 ## The rules the colour units follow
 

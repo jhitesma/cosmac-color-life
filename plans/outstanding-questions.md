@@ -395,6 +395,8 @@ the soup settles (2.7 s for the dense first ones), 0.4 s at 160 × 116.
 - SPEC §3.2 promises back-to-back accesses only up to a 6.4 MHz 1802.
   LIFE-4 at 12 MHz needs one every 1.33 µs (two machine cycles), and INP
   data valid well before TPB, about 500 ns after N at 12 MHz.
+**Decided 2026-12-03 (user):** merged to `main` and pushed, so LIFE-4 is on
+the published site, marked "software · card untested".
 **Progress 2026-12-03 (user asked):** both proposals filed on the card's
 repo: jhitesma/cosmac-vdp#1 (CLKOUT register 0x0F, running from power-on)
 and jhitesma/cosmac-vdp#2 (bus timing to 12 MHz). LIFE-4 follows whatever
