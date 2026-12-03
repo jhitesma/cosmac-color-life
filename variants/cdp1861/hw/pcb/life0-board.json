@@ -1,0 +1,15 @@
+{
+ "style": "double",
+ "width_mm": 157,
+ "height_mm": 137,
+ "layers": "two layers, plated through holes",
+ "vias": 69,
+ "signal_mm": 0.8,
+ "power_mm": 1.5,
+ "clearance_mm": 0.5,
+ "jumpers": 0,
+ "jumper_wires": 0,
+ "jumper_mm": 0,
+ "tracks": 865,
+ "parts": 33
+}

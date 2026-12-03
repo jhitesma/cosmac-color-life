@@ -236,10 +236,10 @@ def place(out):
         if name != 'RCA': home_pads(f)
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
-        if ref == 'J3': x = W                              # the jack's front face sits on the board edge
-        elif ref in ('J1', 'J2'): x = W - 6                # edge connectors stay at the edge
+        if p['type'] == 'RCA': x = W                       # the jack's front face sits on the board edge
+        elif ref.startswith('J'): x = W - 6                # edge connectors stay at the edge
         else: x, y = x * SPREAD, y * SPREAD
-        if ref in ('J1', 'J2', 'J3'): y = y * SPREAD
+        if ref.startswith('J'): y = y * SPREAD
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
         f.SetOrientationDegrees(rot)
         if ref in FLIPS: flip(f)

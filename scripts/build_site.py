@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the GitHub Pages site into dist/.
 dist/index.html          comparison landing page (site/index.html)
+dist/cdp1861/index.html  LIFE-0 unit: page template + emulator + ROM + schematic, one file
 dist/cdp1864/index.html  LIFE-1 unit: page template + emulator + ROM + schematic, one file
 dist/cdp1869-vis/index.html  LIFE-2 unit, the same way
 dist/tms9918/index.html  LIFE-3 unit, the same way"""
@@ -26,7 +27,7 @@ def build_variant(name, glob, need_schem=True):
     facts = [os.path.join(pcbdir, f) for f in (os.listdir(pcbdir) if os.path.isdir(pcbdir) else []) if f.endswith('-board.json')]
     s = s.replace('%%BOARD%%', esc(json.load(open(facts[0])) if facts else None))
     s = s.replace('<main class="band"><div class="wrap">',
-                  '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All three video options</a></p>', 1)
+                  '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All four units</a></p>', 1)
     assert '%%' not in s, 'unfilled placeholder'
     out = p('dist', name); os.makedirs(out, exist_ok=True)
     if os.path.isdir(pcbdir):
@@ -39,7 +40,8 @@ def build_variant(name, glob, need_schem=True):
 
 if __name__ == '__main__':
     shutil.rmtree(p('dist'), ignore_errors=True); os.makedirs(p('dist'))
-    sizes = {'cdp1864': build_variant('cdp1864', 'LIFE1'),
+    sizes = {'cdp1861': build_variant('cdp1861', 'LIFE0'),
+             'cdp1864': build_variant('cdp1864', 'LIFE1'),
              'cdp1869-vis': build_variant('cdp1869-vis', 'LIFE2'),
              'tms9918': build_variant('tms9918', 'LIFE3')}
     if os.path.exists(p('site', 'index.html')):
