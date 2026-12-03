@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Small two-pass CDP1802 assembler.
 Syntax:  LABEL: MNEM operand ; comment
-Directives: .org EXPR  .page  .db a,b,...  NAME = EXPR
+Directives: .org EXPR  .page  .db a,"text",b,...  NAME = EXPR
+Usage: asm1802.py SRC OUT.json [ROM_SIZE]   (ROM_SIZE default 2048)
 Expressions: Python syntax with symbols, HIGH(x), LOW(x).
 Short branches are checked for same-page targets."""
 import sys, re, json
@@ -61,8 +62,10 @@ def assemble(src):
             if mn == '.ORG': pc = ev(op); listing.append((None, [], raw)); continue
             if mn == '.PAGE': pc = (pc + 255) & ~255; listing.append((None, [], raw)); continue
             if mn == '.DB':
-                for t in op.split(','):
-                    bytes_.append(ev(t) & 0xFF if pas == 2 else 0)
+                for t in re.findall(r'"[^"]*"|[^,]+', op):
+                    t = t.strip()
+                    if t.startswith('"'): bytes_ += [ord(ch) for ch in t[1:-1]]
+                    else: bytes_.append(ev(t) & 0xFF if pas == 2 else 0)
             else:
                 def val(e):
                     if pas == 1:
@@ -100,8 +103,9 @@ if __name__ == '__main__':
     src = open(sys.argv[1]).read()
     out, syms, listing = assemble(src)
     top = max(out) + 1
-    rom = [out.get(i, 0xFF) for i in range(2048)]
-    if top > 2048: raise SystemExit('ROM overflow')
+    size = int(sys.argv[3], 0) if len(sys.argv) > 3 else 2048
+    rom = [out.get(i, 0xFF) for i in range(size)]
+    if top > size: raise SystemExit('ROM overflow')
     lst = []
     for a, bs, raw in listing:
         hexs = ' '.join(f'{b:02X}' for b in bs)
