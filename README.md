@@ -10,9 +10,11 @@ emulator that runs in the browser, a schematic and a bill of materials.
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev C: ROM, emulator, schematic, BOM, two KiCad boards |
 | LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev B: ROM, emulator, schematic, BOM, routed KiCad PCB |
 | LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev C: ROM, emulator, schematic, BOM, routed KiCad PCB |
+| LIFE-4 | COSMAC VDP (DVI, modern), 1802ACE at up to 12 MHz | 320 × 232 or 160 × 116 | ROM and emulator on the card's reference model; card untested, host board not drawn |
 
-The site, with the comparison and all four running units, is published to
-GitHub Pages from `main`.
+The site, with the comparison and all the running units, is published to
+GitHub Pages from `main`. LIFE-4 lives on the `life-4-vdp` branch until the
+COSMAC VDP card has worked on hardware.
 
 ## The rules the colour units follow
 
@@ -29,6 +31,12 @@ On LIFE-2 the VIS's full-strength colours would hide a cell on a matching
 background, so the background is drawn as a half-tone checker in dead cells.
 LIFE-3 uses key 4 for a fine age ramp (every age 1–15 its own colour); the
 six-band rule above stays the default.
+
+LIFE-4 drops the period rules and uses every modern trick: bit-sliced Life,
+cell ages kept in the palette, double buffering with the card's blitter, and
+a CDP1802ACE clocked by the card. It keeps the rules above (instantly: they
+are palette writes), and adds key 4 (fine ramp, as LIFE-3), key 5 (field
+320 × 232 or 160 × 116) and key 6 (clock 1.8, 3.2, 5, 8, 10, 12 MHz).
 
 LIFE-0 is black and white: no ages, keys 0 and 1 as above, key 2 inverts the
 picture, and key 3 is reserved. Its keypad is wired as on the ELF II (INP 4,
@@ -79,6 +87,8 @@ variants/cdp1864/         LIFE-1
   test/test.js            emulator tests against a reference Life
 variants/cdp1869-vis/     LIFE-2: same layout as LIFE-1
 variants/tms9918/         LIFE-3: same layout as LIFE-1
+variants/cosmac-vdp/      LIFE-4: rom/, emu/ (emu/vdp/ is the card's reference model,
+                          vendored unmodified; tools/vendor_vdp.sh, tools/bundle_vdp.py), web/, test/
 scripts/build_site.py     builds dist/ for GitHub Pages
 site/index.html           comparison landing page
 ```

@@ -1,0 +1,4 @@
+Vendored from https://github.com/jhitesma/cosmac-vdp at commit 6e71652efe7a365966a6fb1829d389c7da3f7695
+(model/cpu1802.js, model/vdp.js, model/fonts.js, LICENSE), unmodified.
+The card's spec and reference model live in that repo; do not edit these
+copies. Refresh with: tools/vendor_vdp.sh PATH-TO-COSMAC-VDP-CHECKOUT

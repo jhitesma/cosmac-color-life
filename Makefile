@@ -5,18 +5,21 @@ B0 := build/cdp1861
 B := build/cdp1864
 B2 := build/cdp1869-vis
 B3 := build/tms9918
+B4 := build/cosmac-vdp
 
 .PHONY: all rom schematic test site clean
 all: test site
 
-$(B0) $(B) $(B2) $(B3):
+$(B0) $(B) $(B2) $(B3) $(B4):
 	mkdir -p $@
 
-rom: $(B0) $(B) $(B2) $(B3)
+rom: $(B0) $(B) $(B2) $(B3) $(B4)
 	$(PY) tools/asm1802.py variants/cdp1861/rom/life.asm $(B0)/rom.json
 	$(PY) tools/asm1802.py variants/cdp1864/rom/life.asm $(B)/rom.json
 	$(PY) tools/asm1802.py variants/cdp1869-vis/rom/life.asm $(B2)/rom.json
 	$(PY) tools/asm1802.py variants/tms9918/rom/life.asm $(B3)/rom.json
+	$(PY) tools/asm1802.py variants/cosmac-vdp/rom/life.asm $(B4)/rom.json 32768
+	$(PY) tools/bundle_vdp.py $(B4)/vdpmodel.js
 
 schematic: $(B0) $(B) $(B2) $(B3)
 	$(PY) variants/cdp1861/hw/schem.py $(B0)/schem.json
@@ -30,6 +33,7 @@ test: rom schematic
 	$(NODE) variants/cdp1864/test/test.js
 	$(NODE) variants/cdp1869-vis/test/test.js
 	$(NODE) variants/tms9918/test/test.js
+	$(NODE) variants/cosmac-vdp/test/test.js
 
 site: rom schematic
 	$(PY) scripts/build_site.py
@@ -74,5 +78,6 @@ tools:
 	@echo "pcbnew:      $$($(PY) -c 'import pcbnew; print(pcbnew.Version())' 2>/dev/null || echo 'not importable')"
 	@echo "java:        $$(java -version 2>&1 | grep -i version | head -n1 || echo not installed)"
 	@echo "freerouting: $$(test -f $$HOME/.local/share/freerouting/freerouting.jar && echo installed || echo 'not installed')"
-	@echo "claude:      $$(claude --version 2>/dev/null || echo 'not installed')"
+	@echo "gh:          $$(gh --version 2>/dev/null | head -n1 || echo 'not installed')"
+	@echo "claude:$$(claude --version 2>/dev/null || echo 'not installed')"
 	@echo "playwright:  $$(playwright --version 2>/dev/null || echo 'not installed')"
