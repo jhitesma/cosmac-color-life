@@ -269,7 +269,23 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
   David also noted the ELF II oscillator is meant for series-cut crystals, while
   colour-burst crystals are parallel-cut, so it runs a little slow. Our Pierce
   oscillator is a parallel-resonant circuit (2 x 18 pF load), so it runs at the marked
-  frequency. Nothing here changes Rev C. Messages 61-106 not read yet.
+  frequency. Nothing here changes Rev C.
+  **Progress 2026-12-03:** messages 61-106 read; thread done. Lee Hart and David
+  Madole: TTL crystal oscillators are brand- and batch-sensitive (newer 74LS00s often
+  won't oscillate; pre-1990 7400s do); if the TTL design is kept, 820 Ω feedback and
+  0.1 µF between the gates; otherwise a 74HCU04 + 74HC74 or a can oscillator. The
+  user's ELF II clock was fixed in Dec 2024 with 1970s 7400s. Then (Jan 2025) the user
+  was building dmadole's AVI1861 (GAL-based 1861 replacement; "I don't have any real
+  1861's"), with solder bridges to fix; outcome not in the thread.
+- **Raised 2026-12-03 (from the thread):** David Madole: "The Elf II cannot drive a
+  75-ohm input". Our LIFE-0 video network is the ELF II's (2.2 kΩ + 2.2 kΩ, 1 kΩ to
+  ground). Unloaded: sync 0 V, black 1.19 V, white 2.38 V; into a 75 Ω monitor about
+  0.15 V black and 0.30 V white, far below 1 V p-p. R6's BOM note ("level holds with
+  or without the monitor's 75 Ω") is wrong. **Open:** add a buffer (e.g. an emitter
+  follower with a 75 Ω back-termination) to both LIFE-0 boards, or document a
+  high-impedance input only. Check LIFE-1/2/3's video outputs the same way.
+- **Open (user):** which 1861 is on hand, a real CDP1861 or an AVI1861? Does the
+  AVI1861 work now?
 **Until resolved:** LIFE-0 is the build candidate; nothing here has been built or
 measured, only emulated and DRC-checked.
 
