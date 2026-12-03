@@ -395,6 +395,10 @@ the soup settles (2.7 s for the dense first ones), 0.4 s at 160 × 116.
 - SPEC §3.2 promises back-to-back accesses only up to a 6.4 MHz 1802.
   LIFE-4 at 12 MHz needs one every 1.33 µs (two machine cycles), and INP
   data valid well before TPB, about 500 ns after N at 12 MHz.
+**Progress 2026-12-03 (user asked):** both proposals filed on the card's
+repo: jhitesma/cosmac-vdp#1 (CLKOUT register 0x0F, running from power-on)
+and jhitesma/cosmac-vdp#2 (bus timing to 12 MHz). LIFE-4 follows whatever
+that repo decides.
 **Open, LIFE-4 hardware (after the card works):** host board: 1802ACE,
 70 ns flash ROM, 55 ns SRAM, 74C922 keypad, J1. Reset must hold the 1802
 until CLKOUT runs (the card's firmware takes some milliseconds to boot):
