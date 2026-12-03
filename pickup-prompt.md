@@ -1,39 +1,39 @@
 I'm picking up the cosmac-color-life project (Conway's Life on theoretical
-CDP1802 machines: LIFE-1 CDP1864, LIFE-2 CDP1869/1870 VIS, LIFE-3 TMS9918A).
+CDP1802 machines: LIFE-0 CDP1861 "Pixie" (black and white), LIFE-1 CDP1864,
+LIFE-2 CDP1869/1870 VIS, LIFE-3 TMS9918A).
 Before we do anything else, read these files in order:
 
 1. CLAUDE.md — commands, layout and the rules that matter
 2. README.md — the units, the shared Life behaviour, build instructions
-3. plans/outstanding-questions.md — concerns ranked by severity
-4. variants/tms9918/ — LIFE-3, the most recent and complete unit: use it as
-   the pattern for LIFE-2 (rom/, emu/, test/, web/, hw/schem.py, hw/pcb.py,
-   hw/make_pcb.sh, and how scripts/build_site.py and site/index.html take it in)
+3. plans/outstanding-questions.md — concerns ranked by severity (Q-19, Q-20,
+   Q-16 are the live ones for this project; Q-22 belongs to a parallel session)
 
 Then summarize:
 
-- Where we left off (last commit: 4f3512a on main and life-3-tms9918;
-  make test: pass). LIFE-3 is built end to end and live on the site: ROM,
-  cycle-counted emulator, tests, page, schematic/BOM (Rev A, tagged
-  life3-rev-a), and a two-sided KiCad PCB with period home-etch design rules
-  (`make pcb`). Its hardware changed after the tag (connectors split into
-  J1 power / J3 RCA video / J2 keypad; pin and gate swaps in
-  hw/swaps.json with a scrambled EPROM image) — it still needs a
-  `life3-rev-b` tag unless that was added at wrap-up.
-- Next job: build LIFE-2 (CDP1869/1870 VIS) to the same level as LIFE-3, so
-  all three units exist before any more fine-tuning. Open decisions first:
-  Q-05 (CDP1870 composite vs CDP1876 RGB) and Q-06 (cells vanishing on a
-  matching background). LIFE-2's revision tags will be `life2-rev-a`, ...
-- Parked until after LIFE-2 (Q-16): the single-sided LIFE-3 board
-  (`make pcb-single`) routes cleanly but needs 136 wire jumpers — too many.
-  The user has OK'd submitting the board to the hosted Zap router
-  (mutual-solutions/zap-mcp) and trying KiCadRoutingTools; also a smarter
-  swap/placement search. WeaveEngine was tried and did worse.
-
-The first thing I should be ready to discuss: the LIFE-2 plan — the VIS
-chip choice (Q-05), its memory map and I/O (page memory, character memory,
-the 1869's OUT/INP codes and its EF/interrupt timing), the 40 × 24 field,
-how it meets "the rules all three follow" (README), and the order of work
-(ROM + emulator + tests first, then page, schematic, PCB), with the
-data sheets to fetch (RCA CDP1869/1870/1876) — referenced, not committed.
+- Where we left off (last commit: 0173af3 on main, plus this wrap-up commit;
+  make test: pass). All four units are built and live on the site with ROM,
+  emulator, tests, schematic, BOM and routed KiCad boards. This session added
+  LIFE-2 (now Rev B), LIFE-0 (Rev C: period board + modern board, ELF II-style
+  74C922 keypad on INP 4 / EF4, modern clock = dmadole's 74HCU04 Pierce
+  oscillator + 74HC74), LIFE-1 Rev C (two boards on a 40-way ribbon, routed at
+  board-house rules), a shared PCB flow (tools/pcb.py, tools/make_pcb.sh,
+  per-unit hw/board.py with BOARDS/PCB_BOARD/PARTIAL/NETLIST, PCB_REEXPORT=1),
+  and fixed a reversed reset diode on the LIFE-2/LIFE-3 boards (diodes are now
+  numbered 1 = K everywhere).
+- Carry-over:
+  - LIFE-0 is the unit the user will build (they own an ELF II with an 1861).
+    Next real-world step: run build/cdp1861 ROM image on their ELF II from RAM.
+    Open: 2.0 s/gen speed, video levels unmeasured, an unread groups.io
+    thread on the ELF II clock (Q-20).
+  - LIFE-3 modern board (Q-19): TMS4464 VRAM is obsolete; scope an SRAM +
+    address-latch VRAM (as on J.B. Langston's TMS9918A card) with the user
+    before drawing anything — it is a separate netlist.
+  - LIFE-3 single-sided home-etch board (Q-16): 136 jumpers is too many; user
+    OK'd trying Zap (hosted) and KiCadRoutingTools, or a smarter swap search.
+- A parallel Claude session pushes COSMAC VDP card work (cards/, Q-22) to main.
+  Always fetch and merge origin/main before pushing; never force-push.
+- The first thing I should be ready to discuss: which of the three carry-over
+  items to take next, and for LIFE-0, what the user wants to check on the ELF II
+  first.
 
 Don't propose code yet. After your summary, ask me how to proceed.

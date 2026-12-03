@@ -221,8 +221,11 @@ instead of the 1.76064 MHz crystal: a netlist change for the modern board only.
 on the page. **Open:** LIFE-3 modern. Its TMS4464 VRAM is obsolete; current
 TMS9918A designs use a 32K SRAM with address latches in place of DRAM (e.g.
 J.B. Langston's TMS9918A card). Needs a netlist of its own; to scope with the user.
+**Progress 2026-12-03 (LIFE-0 Rev C):** the oscillator can is gone; the modern LIFE-0
+board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 mm,
+38 vias, 270 pads, DRC clean. LIFE-0 modern is done; LIFE-3 modern is the open half.
 
-### Q-20 · LIFE-0 Rev A: open items
+### Q-20 · LIFE-0: open items (Rev C now)
 - Speed: 2.0 s per generation (2048 cells in half the CPU time). A faster
   COMPUTE (e.g. byte-wise neighbour counting with lookup tables) is a candidate.
 - Video levels: **Resolved 2026-12-03 (Rev B):** the AVI ELF II's network,
@@ -242,8 +245,13 @@ J.B. Langston's TMS9918A card). Needs a netlist of its own; to scope with the us
 - Keypad: **Decided 2026-12-03 (user), Rev C:** a 74C922 hex keypad wired as on
   the ELF II (INP 4, EF4 = key held; N2 inverted enables it), so the ROM runs the
   same on the user's ELF II (type the key, press INPUT). Keys 3-F reserved.
-- The ROM image is meant to run on the user's ELF II with an 1861 for an early
-  hardware check (keys: only EF4 = INPUT reaches it, as key 2).
+- First hardware check: run the ROM image from RAM on the user's ELF II with an
+  1861 (Rev C keys work there: type the key, press INPUT). Not done yet.
+- The groups.io cosmacelf thread on why the ELF II clock is poor
+  (topic 122360103) could not be read (groups.io blocks automated fetches). If the
+  user pastes its key points, check them against the Pierce-oscillator choice.
+**Until resolved:** LIFE-0 is the build candidate; nothing here has been built or
+measured, only emulated and DRC-checked.
 
 ### Q-21 · LIFE-1 PCB
 **Progress 2026-12-03:** one board with 42 ICs at the period home-etch rules
