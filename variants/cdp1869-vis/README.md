@@ -15,6 +15,8 @@ during the picture in `visErr`; the tests require 0.
 - `emu/core.js`   1802 + CDP1869/1870 + keypad, cycle-counted
 - `test/test.js`  reference Life, dot-exact picture checks, keys, visErr
 - `hw/schem.py`   netlist -> schematic sheets, BOM, connectivity check
+- `hw/board.py`   board size and placement for `tools/pcb.py` (`make pcb2`)
+- `hw/pcb/`       the routed two-sided KiCad board, renders, Gerbers
 - `web/page.html` the unit's page
 
 Built from RCA's VIS data sheet (CMOS Microprocessors, Memories and

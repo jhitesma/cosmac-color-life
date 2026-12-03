@@ -13,14 +13,17 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - `make shots` builds the site and screenshots every page (desktop + phone) into
   `build/shots/` with headless Chromium; fails on page errors or sideways scroll.
   Use it to check web changes by eye.
-- `make pcb` / `make pcb-single` (LIFE-3, need KiCad + Freerouting) run
-  `variants/tms9918/hw/make_pcb.sh`: place from the netlist, autoroute, pour
-  ground, check every pad against the netlist, DRC (fails on any error), then
-  fab files and KiCad 3D renders (models fetched by `tools/fetch_3dmodels.py`).
-  `pcb` is the two-sided board in `hw/pcb/` (shown on the page); `pcb-single`
-  the single-sided home-etch board with wire jumpers in `hw/pcb-single/`.
-  Period design rules: 0.8 mm signal, 1.5 mm power, 0.5 mm clearance. Routing is not deterministic: commit the
-  `variants/tms9918/hw/pcb/` result you keep.
+- `make pcb` (LIFE-2 and LIFE-3: `make pcb2`, `make pcb3`) and `make pcb-single`
+  (LIFE-3) need KiCad + Freerouting and run `tools/make_pcb.sh` with
+  `tools/pcb.py`; each unit's size, file prefix and placement are in its
+  `hw/board.py`. The flow places from the netlist, autoroutes, pours ground,
+  checks every pad against the netlist, runs DRC (fails on any error), then
+  writes fab files and KiCad 3D renders (models fetched by
+  `tools/fetch_3dmodels.py`). `pcb` makes the two-sided boards in `hw/pcb/`
+  (shown on the pages); `pcb-single` the single-sided LIFE-3 home-etch board
+  with wire jumpers in `hw/pcb-single/`. Period design rules: 0.8 mm signal,
+  1.5 mm power, 0.5 mm clearance. Routing is not deterministic: commit the
+  `hw/pcb/` result you keep.
 - `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
   Playwright).
 - Tools found missing mid-session go into the dev container (`.devcontainer/`)
@@ -62,7 +65,7 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - When the user signals end-of-session, invoke the `end-session` skill
   (`.claude/skills/end-session/`) before signing off.
 
-## PCB work (LIFE-3, TMS9918A)
+## PCB work (LIFE-2, LIFE-3)
 
 KiCad 10 is installed in the dev container with its symbol and footprint
 libraries (`kicad-cli`, and `import pcbnew` in python3). Freerouting is

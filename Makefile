@@ -36,15 +36,18 @@ clean:
 serve: site
 	$(PY) -m http.server -d dist 8000
 
-# LIFE-3 PCBs (need KiCad + Freerouting): see variants/tms9918/hw/make_pcb.sh.
-# `make pcb` is the two-sided board shown on the page; `make pcb-single` the
-# single-sided home-etch version with wire jumpers. Freerouting is not
-# deterministic: each run is a different, equally valid routing.
-.PHONY: pcb pcb-single
-pcb: schematic
-	variants/tms9918/hw/make_pcb.sh double variants/tms9918/hw/pcb $(B3)/pcb-double
+# PCBs (need KiCad + Freerouting): tools/make_pcb.sh, placement in each unit's hw/board.py.
+# `make pcb` makes the two-sided boards shown on the pages (LIFE-2 and LIFE-3);
+# `make pcb-single` the single-sided LIFE-3 home-etch board with wire jumpers.
+# Freerouting is not deterministic: each run is a different, equally valid routing.
+.PHONY: pcb pcb2 pcb3 pcb-single
+pcb: pcb2 pcb3
+pcb2: schematic
+	tools/make_pcb.sh variants/cdp1869-vis/hw double variants/cdp1869-vis/hw/pcb $(B2)/pcb-double
+pcb3: schematic
+	tools/make_pcb.sh variants/tms9918/hw double variants/tms9918/hw/pcb $(B3)/pcb-double
 pcb-single: schematic
-	variants/tms9918/hw/make_pcb.sh single variants/tms9918/hw/pcb-single $(B3)/pcb-single
+	tools/make_pcb.sh variants/tms9918/hw single variants/tms9918/hw/pcb-single $(B3)/pcb-single
 
 # Screenshots of the built site into build/shots/ (needs Playwright; see post-create)
 .PHONY: shots

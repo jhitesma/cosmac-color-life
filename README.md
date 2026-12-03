@@ -7,7 +7,7 @@ emulator that runs in the browser, a schematic and a bill of materials.
 | Unit   | Video                              | Life field | Status                         |
 |--------|------------------------------------|------------|--------------------------------|
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
-| LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev A: ROM, emulator, schematic, BOM |
+| LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 | LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 
 The site, with the comparison and all three running units, is published to
@@ -59,6 +59,7 @@ make tools   # show toolchain versions
 
 ```
 tools/asm1802.py          two-pass 1802 assembler (short-branch page checks)
+tools/pcb.py, make_pcb.sh KiCad board flow shared by the units (hw/board.py: size, placement)
 variants/cdp1864/         LIFE-1
   rom/life.asm            Life ROM, 1802 assembly
   emu/core.js             1802 + CDP1864 + colour board + keypad emulator

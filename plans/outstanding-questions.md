@@ -193,6 +193,16 @@ notes (emma02.hobby-site.com/comx_video.html, comx_iomap.html) list EF1 as
 the same as our 70 lines x 22.5. The emulator and ROM already assume this.
 The other items stay open.
 
+### Q-18 · LIFE-2 PCB: first routed board
+**Progress 2026-12-03:** the PCB flow is now shared (`tools/pcb.py`,
+`tools/make_pcb.sh`; each unit's size and placement in `hw/board.py`; LIFE-3's
+placement reproduces exactly). `make pcb2` gives a 258 × 199 mm two-sided board,
+fully routed by Freerouting (158 vias), GND poured both sides, 436 pads matching
+the netlist, DRC 0 errors, Gerbers and 3D renders on the LIFE-2 page.
+**Open:** KiCad has no through-hole trimmer capacitor or 3D models for the Piher
+trimmers (C5 uses a 7.5 mm disc footprint); a single-sided LIFE-2 board (after
+Q-16's lessons); hand review of the two oscillators' routing.
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

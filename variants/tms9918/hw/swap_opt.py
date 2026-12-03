@@ -6,14 +6,16 @@ interchangeable pins are given whichever signal makes the wiring cross least.
 
 schem.SWAPS lists the groups (slots that may trade signals, e.g. the 62256's address
 pins, the channels of a '245, the gates of a '32) and why each is safe. This script
-places the board as pcb.py does, then hill-climbs the permutations: the cost is the
+places the board as tools/pcb.py does, then hill-climbs the permutations: the cost is the
 number of crossings between the straight-line spanning trees of all nets, then their
 total length. The result goes to swaps.json, which schem.py applies, so schematic,
 BOM and board all show the swapped pins."""
 import os, sys, json, math, itertools, random, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ.setdefault('LIFE3_PCB_STYLE', 'single')
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'tools'))
+os.environ.setdefault('PCB_STYLE', 'single')
+os.environ['PCB_HW'] = HERE
 import schem, pcb, pcbnew
 
 OUT = os.path.join(HERE, 'swaps.json')

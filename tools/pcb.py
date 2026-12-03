@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""LIFE-3 PCB from the schem.py netlist, with KiCad's pcbnew Python API, in two styles
-chosen by LIFE3_PCB_STYLE: 'double' (two layers, plated holes, same period rules, no
+"""A unit's PCB from its hw/schem.py netlist, with KiCad's pcbnew Python API. Shared by
+the LIFE units: each one's hw/board.py gives the board size, file name and placement.
+Two styles, chosen by PCB_STYLE: 'double' (two layers, plated holes, period rules, no
 jumpers) and 'single', described here.
 
 A single-sided board a hobbyist of 1980 could etch at home: copper on the
@@ -15,45 +16,48 @@ its two holes. A jumper is a footprint with two pads both numbered 1 and
 "duplicate pad numbers are jumpers" set, so KiCad's connectivity, the pad
 check below and DRC all see it as the wire it is.
 
-    pcb.py place  OUT.kicad_pcb                   footprints placed, nets assigned, no tracks
-    pcb.py dsn    IN.kicad_pcb OUT.dsn
-    pcb.py ses    IN.kicad_pcb IN.ses OUT.kicad_pcb   import routes, jumpers, pour GND
-    pcb.py check  IN.kicad_pcb                    every pad's net equals the schematic's
+    PCB_HW=variants/<unit>/hw pcb.py place  OUT.kicad_pcb       footprints placed, nets assigned
+    PCB_HW=...                pcb.py dsn    IN.kicad_pcb OUT.dsn
+    PCB_HW=...                pcb.py ses    IN.kicad_pcb IN.ses OUT.kicad_pcb   routes, jumpers, GND
+    PCB_HW=...                pcb.py check  IN.kicad_pcb       every pad's net equals the schematic's
 
-Pad numbers are the physical pin numbers used in schem.py. `make pcb` runs the flow."""
+Pad numbers are the physical pin numbers used in schem.py. tools/make_pcb.sh runs the flow."""
 import os, sys, json, math
 import pcbnew
 
-# Board style: 'double' = two layers with plated holes (the board-house version, no jumpers);
-# 'single' = copper on the bottom only, wire jumpers where needed (the home-etch version).
-STYLE = os.environ.get('LIFE3_PCB_STYLE', 'double')
+STYLE = os.environ.get('PCB_STYLE', 'double')
 SINGLE = STYLE == 'single'
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.abspath(os.environ.get('PCB_HW') or sys.exit('set PCB_HW to the unit\'s hw directory'))
 sys.path.insert(0, HERE)
-import schem                                     # P (parts, nets), TYPES
+import schem                                     # P (parts, nets), TYPES, BYP
+import board                                     # NAME, W0, H0, SPREAD, PLACE
 
 FP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
-SPREAD = 1.12                                    # placement scale: room between rows and chips for wide tracks
-W, H = round(230.0 * SPREAD), round(162.0 * SPREAD)   # board outline, mm
+SPREAD = board.SPREAD                            # placement scale: room between rows and chips for wide tracks
+W, H = round(board.W0 * SPREAD), round(board.H0 * SPREAD)   # board outline, mm
 POWER = ('+5V', 'GND', '+9V')
 SIG_W, PWR_W, CLR = 0.8, 1.5, 0.5                # home-etch rules, mm
 HOLE_D, HOLE_DRILL = 1.6, 0.8                    # jumper holes (Freerouting's vias), for 0.6 mm wire
 WIRE_W, WIRE_CLR = 0.3, 0.15                     # top layer = wires: thin and close, they are not copper
 RCA_MODEL = 'RCA_SameSky_RCJ-044_Horizontal.wrl'
 
+def dip_pins(typ):
+    t = schem.TYPES[typ]
+    nums = [n for n, _ in t['L'] + t['R']] + [int(w) for w in t['P'].replace(',', ' ').split() if w.isdigit()]
+    return max(nums)
+
 def fp_for(ref, p):
     t = p['type']
-    dip = {'CDP1802': 'DIP-40_W15.24mm_Socket', 'TMS9918A': 'DIP-40_W15.24mm_Socket', '62256': 'DIP-28_W15.24mm_Socket',
-           '2716': 'DIP-24_W15.24mm_Socket', '74HCT373': 'DIP-20_W7.62mm_Socket', '74HCT245': 'DIP-20_W7.62mm_Socket',
-           '74HCT244': 'DIP-20_W7.62mm_Socket', 'TMS4464': 'DIP-18_W7.62mm_Socket', 'MM74C922': 'DIP-18_W7.62mm_Socket',
-           '74HCT139': 'DIP-16_W7.62mm_Socket', '74HCT32': 'DIP-14_W7.62mm_Socket', '74HCT04': 'DIP-14_W7.62mm_Socket',
-           '74HCT74': 'DIP-14_W7.62mm_Socket'}
-    if t in dip: return 'Package_DIP', dip[t]
+    if hasattr(board, 'FOOTPRINTS') and ref in board.FOOTPRINTS: return board.FOOTPRINTS[ref]
+    if t[:2] in ('CD', 'TM', 'MM', '74') or t[0].isdigit() and t not in ('2PIN', '7805'):
+        n = dip_pins(t)                          # every IC is a DIP in a socket: 0.6" from 24 pins up
+        return 'Package_DIP', f'DIP-{n}_W{15.24 if n >= 24 else 7.62}mm_Socket'
     if t == '7805': return 'Package_TO_SOT_THT', 'TO-220-3_Vertical'
     if t == 'NPN': return 'Package_TO_SOT_THT', 'TO-92_Inline_Wide'
     if t == 'SIP9': return 'Resistor_THT', 'R_Array_SIP9'
+    if t == 'POT': return 'Potentiometer_THT', 'Potentiometer_Piher_PT-10-V10_Vertical'
     if t == 'CONN2': return 'Connector_Molex', 'Molex_KK-254_AE-6410-02A_1x02_P2.54mm_Vertical'
     if t == 'CONN8': return 'Connector_Molex', 'Molex_KK-254_AE-6410-08A_1x08_P2.54mm_Vertical'
     if t == 'RCA': return None, 'RCA'
@@ -64,33 +68,13 @@ def fp_for(ref, p):
     if k == 'SW': return 'Button_Switch_THT', 'SW_PUSH_6mm'
     if k == 'C':
         v = p['value']
+        if 'Trimmer' in p['desc']: return 'Capacitor_THT', 'C_Disc_D7.5mm_W5.0mm_P5.00mm'   # ceramic trimmer, 5 mm pitch
         if v.startswith('100 µF'): return 'Capacitor_THT', 'CP_Radial_D6.3mm_P2.50mm'
         if v.startswith('10 µF'): return 'Capacitor_THT', 'CP_Radial_Tantal_D5.0mm_P5.00mm'
         return 'Capacitor_THT', 'C_Disc_D5.0mm_W2.5mm_P5.00mm'
     raise ValueError(ref)
 
-# Placement: (x, y) of pad 1 in mm, rotation in degrees. ICs lie with pin 1 at the
-# lower left (rotation 90). Single-sided boards are laid out around their buses, so the
-# groups follow the wiring, not the block diagram:
-#   top row      RAM, ROM, address latch, CPU (address pins along the top, data along the bottom)
-#   middle row   glue logic; the VDP bus buffer U9 right under the CPU's data pins; keypad encoder
-#   bottom row   VRAM beside the VDP's AD/RD pins (its left end); its CD pins (right end) under U9
-PLACE = {
-  'U5':  (14, 46, 90), 'U3': (56, 46, 90), 'U4': (92, 46, 90), 'U1': (124, 46, 90),
-  'U6':  (14, 92, 90), 'U7': (40, 92, 90), 'U8': (64, 92, 90), 'U10': (100, 92, 90),
-  'U9':  (140, 92, 90), 'U14': (172, 92, 90), 'C4': (174, 102, 0), 'C5': (184, 102, 0),
-  'U11': (14, 146, 90), 'U12': (40, 146, 90), 'U13': (66, 146, 90), 'U2': (102, 146, 90),
-  'Y1':  (92, 118, 0), 'C2': (84, 112, 0), 'C3': (84, 124, 0), 'C8': (160, 122, 0), 'C9': (176, 60, 0),
-  # pull-ups beside the CPU: data bus below it, control inputs above
-  'RN1': (140, 68, 0), 'RN2': (126, 18, 0),
-  # reset, next to the CPU's /CLEAR pin and the VDP's /RESET
-  'R1':  (112, 66, 0), 'C1': (112, 74, 0), 'D1': (100, 74, 0), 'SW17': (100, 62, 0),
-  # cabinet connections on the right edge: power in, video out, keypad
-  'J1':  (224, 22, 90), 'U15': (200, 12, 0), 'C6': (200, 26, 0), 'C7': (206, 36, 0),
-  'R2':  (178, 126, 0), 'Q1': (196, 132, 0), 'R3': (178, 134, 0), 'R4': (178, 142, 0),
-  'J3':  (230, 136, 180),
-  'J2':  (224, 106, 90),
-}
+PLACE = board.PLACE
 SOCKET_Z = 3.0                                   # mm the IC sits above the board in its socket
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
 
@@ -154,7 +138,7 @@ def rca_footprint(b):
     at the body's front face, which sits on the board edge; the barrel points to -x.
     Terminal 2 (sleeve): slot 1.0 x 2.5 mm at x = 4. Terminal 1 (pin): slot 2.0 x 1.0 mm at x = 8.5."""
     f = pcbnew.FOOTPRINT(b)
-    f.SetFPID(pcbnew.LIB_ID('life3', 'RCA_SameSky_RCJ-04x_Horizontal'))
+    f.SetFPID(pcbnew.LIB_ID('life', 'RCA_SameSky_RCJ-04x_Horizontal'))
     for num, x, slot, size in (('2', 4.0, (1.0, 2.5), (2.4, 3.6)), ('1', 8.5, (2.0, 1.0), (3.4, 2.4))):
         p = pcbnew.PAD(f); p.SetNumber(num); p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
         p.SetShape(ALL, pcbnew.PAD_SHAPE_OVAL); p.SetSize(ALL, pcbnew.VECTOR2I(MM(size[0]), MM(size[1])))
@@ -197,7 +181,7 @@ def rca_model(path):
                 f'  geometry IndexedFaceSet {{ solid FALSE coord Coordinate {{ point [ {pts} ] }} coordIndex [ {idx} ] }} }}\n')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as out:
-        out.write('#VRML V2.0 utf8\n# RCA jack, right angle (Same Sky RCJ-044 dimensions). Drawn for LIFE-3; same licence as the repo.\n')
+        out.write('#VRML V2.0 utf8\n# RCA jack, right angle (Same Sky RCJ-044 dimensions). Drawn for the LIFE units; same licence as the repo.\n')
         out.write(shape(box(0, 10, -5, 5, 0, 13), '0.95 0.78 0.1'))
         out.write(shape(cyl(-9.4, 0, 4.15, 8.0), '0.75 0.75 0.78'))
         out.write(shape(cyl(-9.5, -7.0, 1.6, 8.0), '0.1 0.1 0.1'))                       # the hole for the plug's pin
@@ -331,7 +315,7 @@ def jumpers(b):
 
 def make_jumper(b, ref, pts, net):
     """One wire jumper through holes at pts (two or more), drawn on the silkscreen."""
-    f = pcbnew.FOOTPRINT(b); f.SetFPID(pcbnew.LIB_ID('life3', 'WireJumper'))
+    f = pcbnew.FOOTPRINT(b); f.SetFPID(pcbnew.LIB_ID('life', 'WireJumper'))
     f.SetReference(ref); f.SetValue('wire jumper'); f.SetPosition(pts[0])
     f.Reference().SetVisible(False); f.Value().SetVisible(False)
     for pos in pts:
