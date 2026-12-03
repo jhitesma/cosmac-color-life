@@ -274,6 +274,10 @@ board 258 × 197 mm, 130 vias, 523 pads; colour board 237 × 148 mm, 119 vias,
 483 pads; DRC 0 errors each. Tagged rev-c.
 
 ### Q-22 · COSMAC VDP: a modern, general-purpose video card for the 1802
+**Moved 2026-12-03 (user):** the card has its own repo,
+jhitesma/cosmac-vdp, with `cards/cosmac-vdp/` history kept by subtree split.
+Its open items continue in that repo's `plans/outstanding-questions.md`; this
+entry stays as history.
 **Raised 2026-12-02 (user):** besides period video chips, a modern video
 option for 1802 systems in general, not tuned only for Life, with resolution
 switchable on the fly (resolution vs speed).
@@ -301,6 +305,13 @@ adapters and EF choices.
 (2 MB PSRAM, ordered; no USB adapter): USB, BOOTSEL and RUN wired from
 header P2 on the breadboard. 2 MB covers every spec mode. The RP2350-Tiny is
 no longer needed.
+**Progress 2026-12-02:** bring-up wiring (`cards/cosmac-vdp/bringup/`,
+netlist + SVG + BRINGUP.md: USB, BOOTSEL and RUN on P2; GPIO 12-19 through
+270 Ω to an HDMI breakout) and firmware skeleton (`cards/cosmac-vdp/firmware/`:
+640 × 480 60 Hz RGB332 DVI from HSTX, test pattern, moving box, LED, status
+over USB serial). `make vdp-fw` builds it with Pico SDK 2.3.1 (now in the dev
+container); `make test` runs the pattern test and wiring check on the host.
+Untested on hardware until the board arrives.
 **Open:** confirm the Membership Card's 30-pin header assignments (does it
 carry N0-N2, TPB, MRD and the data bus?) and the AVI Elf II's port decoding
 from their schematics; whether port 3 (N0) disturbs an 1861 on these hosts;
