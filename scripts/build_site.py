@@ -16,13 +16,15 @@ def build_variant(name, glob, need_schem=True):
     if need_schem or os.path.exists(os.path.join(b, 'schem.json')):
         sch = json.load(open(os.path.join(b, 'schem.json')))
         sch = {k: sch[k] for k in ('svgs', 'titles', 'bom', 'netlist', 'nnets')}
+    mod = os.path.join(b, 'schem-modern.json')            # a modern build's BOM, when the unit has one
+    modern = json.load(open(mod))['bom'] if os.path.exists(mod) else None
     core = open(p('variants', name, 'emu', 'core.js')).read()
     core = core.replace(f"if (typeof module !== 'undefined') module.exports = {glob};", "")
     s = open(p('variants', name, 'web', 'page.html')).read()
     esc = lambda o: json.dumps(o).replace('</', '<\\/')
     lst = rom['listing']
     s = (s.replace('%%CORE%%', core).replace('%%ROM%%', json.dumps(rom['rom'])).replace('%%SYMS%%', json.dumps(rom['syms']))
-          .replace('%%LISTING%%', esc(lst)).replace('%%USED%%', str(rom['used'])).replace('%%SCHEM%%', esc(sch)))
+          .replace('%%LISTING%%', esc(lst)).replace('%%USED%%', str(rom['used'])).replace('%%SCHEM%%', esc(sch)).replace('%%MODERNBOM%%', esc(modern)))
     pcbdir = p('variants', name, 'hw', 'pcb')            # board renders, fab files and facts, when the unit has a PCB
     facts = [os.path.join(pcbdir, f) for f in (os.listdir(pcbdir) if os.path.isdir(pcbdir) else []) if f.endswith('-board.json')]
     boards = [json.load(open(f)) for f in sorted(facts)]       # a unit on several boards gets a list

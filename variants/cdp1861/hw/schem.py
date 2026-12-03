@@ -38,12 +38,16 @@ TYPES = {
  '74HC373': T([(3,'1D'),(4,'2D'),(7,'3D'),(8,'4D'),(13,'5D'),(14,'6D'),(17,'7D'),(18,'8D'),(11,'LE'),(1,'/OE')],
               [(2,'1Q'),(5,'2Q'),(6,'3Q'),(9,'4Q'),(12,'5Q'),(15,'6Q'),(16,'7Q'),(19,'8Q')], 'VCC 20 · GND 10'),
  '7805': T([(1,'IN'),(2,'GND')],[(3,'OUT')],''),
+ '74HC74': T([(2,'1D'),(3,'1CLK'),(1,'/1CLR'),(4,'/1PRE'),(12,'2D'),(11,'2CLK'),(13,'/2CLR'),(10,'/2PRE')],
+             [(5,'1Q'),(6,'/1Q'),(9,'2Q'),(8,'/2Q')], 'VCC 14 · GND 7'),
+ 'OSC14': T([(1,'EN')],[(8,'OUT')],'VCC 14 · GND 7'),
+ 'JACK': T([(1,'TIP')],[(2,'SLEEVE'),(3,'SWITCH')],''),
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN2': T([(1,'1'),(2,'2')],[],''),
  'RCA': T([(1,'PIN')],[(2,'SLEEVE')],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
-KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805'}
+KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74'}
 
 P = {}
 def part(ref, typ, value, desc, nets):
@@ -96,6 +100,23 @@ part('C4', '2PIN', '0.33 µF', 'Regulator input (data sheet value)', {1:'+9V', 2
 part('C5', '2PIN', '100 µF 10 V', 'Bulk decoupling, +5 V', {1:'+5V', 2:'GND'})
 part('J1', 'CONN2', 'Molex KK 2-pin', 'Power in: 1 +7 to +12 V DC, 2 GND', {1:'+9V', 2:'GND'})
 
+# ---------------- the modern build (LIFE_NETLIST=modern) ----------------
+# The same machine from parts on sale today, for the easy-to-make board: the 1.76064 MHz
+# crystal is a specialist part now, so a 3.579545 MHz colour-burst oscillator can, halved
+# by a 74HC74, clocks the 1802 at 1.79 MHz (a frequency the 1861 data sheet lists: 15.98 kHz
+# lines, 60.99 Hz fields). The 1802's XTAL pin still clocks the 1861. An AT28C16 EEPROM and
+# an AS6C6264 SRAM go in the same sockets; power comes in on a 2.1 mm barrel jack.
+MODERN = os.environ.get('LIFE_NETLIST') == 'modern'
+if MODERN:
+    for r in ('Y1', 'R1', 'C1', 'C2'): del P[r]
+    part('X1', 'OSC14', '3.579545 MHz', 'Crystal oscillator can, DIP-14 outline, 5 V (e.g. ECS-100AX-035)', {1:'+5V', 8:'OSC'})
+    part('U7', '74HC74', '74HC74', 'Divide by 2: 3.58 MHz oscillator to the 1802\'s 1.79 MHz clock (other half unused)', {
+      2:'/CLKD', 3:'OSC', 1:'+5V', 4:'+5V', 5:'CLK', 6:'/CLKD', 12:'GND', 11:'GND', 13:'+5V', 10:'+5V', 9:'NC', 8:'NC'})
+    P['U4'].update(value='AT28C16-15PU', desc='2 KB EEPROM, Life ROM, 0000–07FF (pin 21 is /WE, held high)')
+    P['U5'].update(value='AS6C6264-55PCN', desc='8 KB static RAM, 2 KB used at 0800–0FFF (CE2 = A11)')
+    del P['J1']
+    part('J1', 'JACK', '2.1 mm DC jack', 'Power in, 7–12 V DC, centre positive', {1:'+9V', 2:'GND', 3:'GND'})
+
 SWAPS = {}
 BASE = {r: dict(p['nets']) for r, p in P.items()}
 def apply_swaps(perms, copy=False):
@@ -103,7 +124,7 @@ def apply_swaps(perms, copy=False):
 
 BYP = []
 _n = 10
-for ref in sorted([r for r in P if r.startswith('U') and r != 'U6'], key=lambda r: int(r[1:])):
+for ref in sorted([r for r in P if r[0] in 'UX' and r != 'U6'], key=lambda r: (r[0], int(r[1:]))):
     pins = [TYPES[P[ref]['type']]['P'].split(' · ')[0]] + (['VCC 16'] if ref == 'U1' else [])
     for pin in pins:
         part(f'C{_n}', '2PIN', '0.1 µF', 'Ceramic disc bypass, at the IC supply pin', {1:'+5V', 2:'GND'})
@@ -111,7 +132,7 @@ for ref in sorted([r for r in P if r.startswith('U') and r != 'U6'], key=lambda 
 BYP += [('C5', 'U6 out')]
 
 SHEETS = [
-  ('1', 'CPU, clock, reset and video', [['U1'], ['U2', 'Y1', 'R1', 'C1', 'C2'], ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'J2']]),
+  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['X1', 'U7'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'J2']]),
   ('2', 'Memory, keys, power and decoupling', [['U3', 'U4'], ['U5', 'RN2'], ['SW1', 'SW2', 'SW3', 'R5', 'D2', 'U6', 'C4', 'J1']]),
 ]
 POWER_NETS = ('+5V', 'GND', '+9V')
@@ -272,7 +293,7 @@ def bom():
             i = j + 1
         return ', '.join(out)
     rows = [dict(qty=len(refs), refs=rng(refs), part=val, desc=desc) for (val, desc), refs in groups.items()]
-    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20}
+    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20, '74HC74':14}
     sizes = collections.Counter(pins[P[r]['type']] for r in P if P[r]['type'] in pins)
     for n in sorted(sizes, reverse=True):
         rows.append(dict(qty=sizes[n], refs='—', part=f'{n}-pin DIP socket', desc='Low-profile socket'))

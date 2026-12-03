@@ -1,7 +1,7 @@
 # cosmac-color-life
 
-Conway's Life on theoretical CDP1802 machines with three video systems
-(CDP1864, CDP1869/1870 VIS, TMS9918A). Each machine has a real 1802 ROM, a
+Conway's Life on theoretical CDP1802 machines with four video systems
+(CDP1861, CDP1864, CDP1869/1870 VIS, TMS9918A). Each machine has a real 1802 ROM, a
 cycle-counted JavaScript emulator, a generated schematic and BOM, and a web
 page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 
@@ -21,8 +21,11 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
   writes fab files and KiCad 3D renders (models fetched by
   `tools/fetch_3dmodels.py`). `pcb` makes the two-sided boards in `hw/pcb/`
   (shown on the pages); `pcb-single` the single-sided LIFE-3 home-etch board
-  with wire jumpers in `hw/pcb-single/`. Period design rules: 0.8 mm signal,
-  1.5 mm power, 0.5 mm clearance. Routing is not deterministic: commit the
+  with wire jumpers in `hw/pcb-single/`. Period home-etch rules by default: 0.8 mm signal,
+  1.5 mm power, 0.5 mm clearance. A board may set board-house rules in its
+  board.py (LIFE-1's two boards; LIFE-0's modern build). Units on several boards
+  or in two builds list them in BOARDS; `PCB_BOARD` picks one, and
+  `PCB_REEXPORT=1` redoes checks and outputs without routing. Routing is not deterministic: commit the
   `hw/pcb/` result you keep.
 - `make tools` prints toolchain versions (KiCad, pcbnew, Java, Freerouting,
   Playwright).

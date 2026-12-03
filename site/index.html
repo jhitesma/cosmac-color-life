@@ -63,7 +63,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
     <a class="go" href="cdp1861/">Run LIFE-0</a>
   </article>
   <article class="card">
-    <div class="chip"><div class="dip"><span>CDP1864C</span></div><span class="st live">Rev B · running</span></div>
+    <div class="chip"><div class="dip"><span>CDP1864C</span></div><span class="st live">Rev C · running</span></div>
     <h3>LIFE-1: CDP1864 + colour board</h3>
     <p>RCA's PAL colour chip, with a 74LS colour board that colours every 2-pixel pair. 32 × 24 field, DMA-driven, sync rules from the data sheet checked by the emulator.</p>
     <a class="go" href="cdp1864/">Run LIFE-1</a>
@@ -95,8 +95,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 <tr><th>Screen refresh</th><td>1802 DMA, 8 bytes a line, in RCA's interrupt routine; strict sync rules</td><td>1802 DMA, 8 bytes a line; strict sync rules</td><td>Video chips do it; screen memory open only between frames, so a hidden page is filled over six frames, then shown</td><td>VDP's own 16 KB VRAM, written through two I/O ports</td></tr>
 <tr><th>Extra logic</th><td>None: one address latch, A11 picks ROM or RAM</td><td>16-chip colour board</td><td>Page and character memory, bus buffers</td><td>Two TMS4464 DRAMs for VRAM, six 74HCT glue chips</td></tr>
 <tr><th>Speed (estimate)</th><td>About 2.0 s per generation, measured in the emulator</td><td>About 1.1 s per generation, measured in the emulator</td><td>About 0.41 s per generation, measured in the emulator</td><td>About 1.55 s per generation for four times the cells, measured in the emulator</td></tr>
-<tr><th>Parts</th><td>The 1861 is the scarce part; everything else is easy to find</td><td>All RCA; 1864 is scarce</td><td>All RCA; VIS chips are scarce</td><td>TI VDPs and 1802s are easier to find</td></tr>
-<tr><th>Status</th><td>ROM, emulator, schematic Rev A, BOM, routed KiCad PCB</td><td>ROM, emulator, schematic Rev B, BOM; PCB in progress</td><td>ROM, emulator, Rev B schematic, BOM, routed KiCad PCB</td><td>ROM, emulator, Rev C schematic, BOM, routed KiCad PCB</td></tr>
+<tr><th>Parts</th><td>The 1861 is the scarce part; a modern board uses parts on sale today</td><td>All RCA; 1864 is scarce</td><td>All RCA; VIS chips are scarce</td><td>TI VDPs and 1802s are easier to find</td></tr>
+<tr><th>Status</th><td>ROM, emulator, schematic Rev A, BOM, routed KiCad PCB</td><td>ROM, emulator, Rev C schematic, BOM, two routed KiCad boards (computer + colour)</td><td>ROM, emulator, Rev B schematic, BOM, routed KiCad PCB</td><td>ROM, emulator, Rev C schematic, BOM, routed KiCad PCB</td></tr>
 </tbody></table></div>
 <p class="note">LIFE-2 follows RCA's data sheet for the CDP1869/1870 VIS and the COMX-35's way of loading character memory. LIFE-3 follows the approach of dmadole's <a href="https://github.com/dmadole/1802-Mini-9918-Video">1802-Mini-9918-Video</a> card: the VDP on 1802 I/O ports with its interrupt polled on an EF line.</p>
 </div></section>

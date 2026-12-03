@@ -30,19 +30,23 @@ SINGLE = STYLE == 'single'
 
 HERE = os.path.abspath(os.environ.get('PCB_HW') or sys.exit('set PCB_HW to the unit\'s hw directory'))
 sys.path.insert(0, HERE)
-import schem                                     # P (parts, nets), TYPES, BYP
 import board                                     # NAME, W0, H0, SPREAD, PLACE (or BOARDS of them)
-_B = os.environ.get('PCB_BOARD')                 # a unit split over several boards: which one
+_B = os.environ.get('PCB_BOARD')                 # a unit on several boards, or in two builds: which one
 def C(key, default=None):
     return board.BOARDS[_B].get(key, default) if _B else getattr(board, key, default)
+if C('NETLIST'): os.environ['LIFE_NETLIST'] = C('NETLIST')   # e.g. LIFE-0's modern build
+import schem                                     # P (parts, nets), TYPES, BYP
 
 FP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
 SPREAD = C('SPREAD')                            # placement scale: room between rows and chips for wide tracks
 W, H = round(C('W0') * SPREAD), round(C('H0') * SPREAD)   # board outline, mm
 POWER = ('+5V', 'GND', '+9V')
-SIG_W, PWR_W, CLR = 0.8, 1.5, 0.5                # home-etch rules, mm
-HOLE_D, HOLE_DRILL = 1.6, 0.8                    # jumper holes (Freerouting's vias), for 0.6 mm wire
+# Design rules, mm. Default: period home-etch rules (big pads, nothing between IC pins).
+# A board may set board-house rules instead (thin tracks, one between IC pins, library pads).
+SIG_W, PWR_W, CLR = C('SIG_W', 0.8), C('PWR_W', 1.5), C('CLR', 0.5)
+HOLE_D, HOLE_DRILL = C('VIA', (1.6, 0.8))         # vias; on a single-sided board, jumper holes for 0.6 mm wire
+HOME_PADS = C('PADS', 'home') == 'home'
 WIRE_W, WIRE_CLR = 0.3, 0.15                     # top layer = wires: thin and close, they are not copper
 RCA_MODEL = 'RCA_SameSky_RCJ-044_Horizontal.wrl'
 
@@ -60,6 +64,8 @@ def fp_for(ref, p):
     if t == '7805': return 'Package_TO_SOT_THT', 'TO-220-3_Vertical'
     if t == 'LM323K': return 'Package_TO_SOT_THT', 'TO-3'
     if t == 'JP4': return 'Connector_PinHeader_2.54mm', 'PinHeader_2x04_P2.54mm_Vertical'
+    if t == 'OSC14': return 'Oscillator', 'Oscillator_DIP-14'
+    if t == 'JACK': return 'Connector_BarrelJack', 'BarrelJack_Horizontal'
     if t == 'NPN': return 'Package_TO_SOT_THT', 'TO-92_Inline_Wide'
     if t == 'SIP9': return 'Resistor_THT', 'R_Array_SIP9'
     if t == 'POT': return 'Potentiometer_THT', 'Potentiometer_Piher_PT-10-V10_Vertical'
@@ -239,7 +245,7 @@ def place(out):
             m.m_Filename = '${KICAD10_3DMODEL_DIR}/Package_DIP.3dshapes/' + name[:-len('_Socket')] + '.step'
             m.m_Offset = pcbnew.VECTOR3D(0, 0, SOCKET_Z)
             f.Models().append(m)
-        if name != 'RCA': home_pads(f)
+        if name != 'RCA' and HOME_PADS: home_pads(f)
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
         if p['type'] == 'RCA': x = W                       # the jack's front face sits on the board edge

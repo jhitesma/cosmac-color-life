@@ -1,0 +1,17 @@
+{
+ "style": "double",
+ "board": "colour",
+ "name": "life1-colour",
+ "width_mm": 237,
+ "height_mm": 148,
+ "layers": "two layers, plated through holes",
+ "vias": 119,
+ "signal_mm": 0.3,
+ "power_mm": 1.0,
+ "clearance_mm": 0.25,
+ "jumpers": 0,
+ "jumper_wires": 0,
+ "jumper_mm": 0,
+ "tracks": 2006,
+ "parts": 114
+}

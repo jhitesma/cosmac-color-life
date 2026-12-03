@@ -1,0 +1,17 @@
+{
+ "style": "double",
+ "board": "main",
+ "name": "life1-main",
+ "width_mm": 258,
+ "height_mm": 197,
+ "layers": "two layers, plated through holes",
+ "vias": 130,
+ "signal_mm": 0.3,
+ "power_mm": 1.0,
+ "clearance_mm": 0.25,
+ "jumpers": 0,
+ "jumper_wires": 0,
+ "jumper_mm": 0,
+ "tracks": 2202,
+ "parts": 114
+}

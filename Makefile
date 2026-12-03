@@ -20,6 +20,7 @@ rom: $(B0) $(B) $(B2) $(B3)
 
 schematic: $(B0) $(B) $(B2) $(B3)
 	$(PY) variants/cdp1861/hw/schem.py $(B0)/schem.json
+	LIFE_NETLIST=modern $(PY) variants/cdp1861/hw/schem.py $(B0)/schem-modern.json
 	$(PY) variants/cdp1864/hw/schem.py $(B)/schem.json
 	$(PY) variants/cdp1869-vis/hw/schem.py $(B2)/schem.json
 	$(PY) variants/tms9918/hw/schem.py $(B3)/schem.json
@@ -47,7 +48,8 @@ serve: site
 .PHONY: pcb pcb0 pcb1 pcb2 pcb3 pcb-single
 pcb: pcb0 pcb1 pcb2 pcb3
 pcb0: schematic
-	tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-double
+	PCB_BOARD=period tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-period
+	PCB_BOARD=modern tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-modern
 pcb1: schematic
 	PCB_BOARD=main tools/make_pcb.sh variants/cdp1864/hw double variants/cdp1864/hw/pcb $(B)/pcb-main
 	PCB_BOARD=colour tools/make_pcb.sh variants/cdp1864/hw double variants/cdp1864/hw/pcb $(B)/pcb-colour

@@ -1,12 +1,18 @@
 """LIFE-1 boards (Rev C): sizes and placement for tools/pcb.py. Two boards joined by a
 40-way ribbon, J3 to J4: the computer board, and the colour expansion board.
-`PCB_BOARD=main` or `PCB_BOARD=colour` picks one."""
+`PCB_BOARD=main` or `PCB_BOARD=colour` picks one.
+
+Board-house rules (user's decision, 2026-12-03): 42 ICs would not route at the home-etch
+rules the other units use, so these are laid out like 1979 commercial two-sided boards:
+0.3 mm signal tracks with one track between IC pins, 1.0 mm power, 0.25 mm clearance,
+the library's 1.6 mm DIP pads, 1.0 mm vias."""
+HOUSE = dict(SIG_W=0.3, PWR_W=1.0, CLR=0.25, VIA=(1.0, 0.5), PADS='library')
 
 # Placement: (x, y) of pad 1 in mm, rotation in degrees; rotation 90 lays an IC with
 # pin 1 at the lower left, and lays a 2 x 20 header along the board with pin 1 at the left.
 BOARDS = {
   'main': dict(
-    NAME='life1-main', W0=230.0, H0=176.0, SPREAD=1.12,
+    NAME='life1-main', W0=230.0, H0=176.0, SPREAD=1.12, **HOUSE,
     FOOTPRINTS={
       'J1': ('Connector_Molex', 'Molex_KK-396_A-41791-0008_1x08_P3.96mm_Vertical'),
       'Y1': ('Crystal', 'Crystal_HC18-U_Vertical'),
@@ -31,7 +37,7 @@ BOARDS = {
       'J1':  (224, 150, 90), 'J2': (224, 84, 90),
     }),
   'colour': dict(
-    NAME='life1-colour', W0=212.0, H0=132.0, SPREAD=1.12,
+    NAME='life1-colour', W0=212.0, H0=132.0, SPREAD=1.12, **HOUSE,
     FOOTPRINTS={'J4': ('Connector_PinHeader_2.54mm', 'PinHeader_2x20_P2.54mm_Vertical')},
     EDGE=[],
     # J4 along the top; D colour RAM, write buffers and gates; E the two latch stages and

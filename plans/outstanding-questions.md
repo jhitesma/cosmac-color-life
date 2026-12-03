@@ -213,6 +213,14 @@ parts where pin-compatible (AT28C16 EEPROM for the 2716, a CMOS 6264/62256
 such as the AS6C6264/AS6C62256, a 3.579545 MHz can oscillator halved where
 the period crystal is hard to find), a DC barrel jack, ICSP-free (EEPROM in a
 socket). Keep the netlist the same where possible so the ROM and tests hold.
+**Decided 2026-12-03 (user):** LIFE-0's modern board takes a 3.579545 MHz
+oscillator can halved by a 74HC74 (1.79 MHz, listed in the 1861 data sheet)
+instead of the 1.76064 MHz crystal: a netlist change for the modern board only.
+**Progress 2026-12-03:** LIFE-0 modern board done (LIFE_NETLIST=modern, hw/board.py
+`modern`): 140 × 106 mm, 0.25/0.2 mm rules, 29 vias, 230 pads, DRC clean; its BOM is
+on the page. **Open:** LIFE-3 modern. Its TMS4464 VRAM is obsolete; current
+TMS9918A designs use a 32K SRAM with address latches in place of DRAM (e.g.
+J.B. Langston's TMS9918A card). Needs a netlist of its own; to scope with the user.
 
 ### Q-20 · LIFE-0 Rev A: open items
 - Speed: 2.0 s per generation (2048 cells in half the CPU time). A faster
@@ -238,6 +246,11 @@ colour board about 15.
 tracks with one track between IC pins, as 1979 commercial boards did), or keep
 them and try a hand-guided placement / longer routing / a third board.
 Rev C is not tagged until its boards route.
+**Decided 2026-12-03 (user):** board-house rules for LIFE-1 (0.3 mm tracks, one
+between IC pins, 0.25 mm clearance, library pads), like 1979 commercial boards.
+**Resolved 2026-12-03:** both Rev C boards route at board-house rules: computer
+board 258 × 197 mm, 130 vias, 523 pads; colour board 237 × 148 mm, 119 vias,
+483 pads; DRC 0 errors each. Tagged rev-c.
 
 ## ⚪ Minor
 

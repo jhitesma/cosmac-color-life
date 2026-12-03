@@ -235,15 +235,13 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 </div>
 <p class="pending" id="nosch" hidden>The schematic and bill of materials are not in this build.</p>
 <div id="boardsec">
-<h2 style="margin-top:40px">The board</h2>
-<p style="max-width:75ch" id="boardtext"></p>
-<table style="max-width:75ch" id="boardfacts"><tbody></tbody></table>
-<p class="note" style="max-width:75ch">Connections at the right edge: J1 power in (7–12 V DC) and J2 composite video out (RCA, yellow). The keys, reset button and Q LED sit along the front edge. The images are KiCad's own 3D renders.</p>
-<div class="seg" id="views" role="group" aria-label="Board view">
-  <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button>
-</div>
-<figure class="board"><img id="boardimg" src="life0-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-0 board, angled view" loading="lazy"></figure>
-<p class="note"><span id="etchdl" hidden><a href="life0-etch-bottom.pdf" download>Copper artwork for toner transfer</a> (PDF, print at 100 %) · <a href="life0-jumpers.csv" download>Jumper list</a> (CSV) · </span><a href="life0-gerbers.zip" download>Gerber and drill files</a> (zip, for a board house). Designed from data sheets, not yet built.</p>
+<h2 style="margin-top:40px">The boards</h2>
+<p style="max-width:75ch">LIFE-0 comes as two boards from the same design. The period board is what a hobbyist of 1978 could have made: home-etch rules (0.8 mm tracks, big oval pads, nothing between IC pins), the data sheet's 1.76064 MHz crystal, a 2716 and a 6264. The modern board is the one to order today: board-house rules (0.25 mm tracks, 0.2 mm clearance, standard pads), smaller, and parts that are on sale now. The 1.76064 MHz crystal is a specialist part, so a common 3.579545 MHz colour-burst oscillator, halved by a 74HC74, clocks the 1802 at 1.79 MHz, a frequency the 1861's data sheet also lists. An AT28C16 EEPROM replaces the 2716 (no UV eraser needed), an AS6C6264 the 6264, and power comes in on a 2.1 mm barrel jack. The ROM is the same: all its timing counts machine cycles, so it runs unchanged at either clock. For both, the layout and routing come from the netlist, Freerouting routes them, ground fills the spare copper on both sides, every pad is checked against the schematic's net, and KiCad's design-rule check passes with no errors.</p>
+<div id="boards"></div>
+<h3>Modern board: bill of materials</h3>
+<div class="bomtools"><button class="copy" id="cpybom2">Copy modern BOM as CSV</button></div>
+<div class="scroll"><table id="bom2"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="max-width:75ch">Connections at the right edge: power in (J1) and composite video out (J2, RCA). The keys, reset button and Q LED sit along the front edge. The images are KiCad's own 3D renders. Designed from data sheets, not yet built.</p>
 </div>
 <details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
 <p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts; the 1861's NTSC line and field timing, interrupt, EFX and DMA from its data sheet, with every sync-rule break counted; keys and Q as described above.</p>
@@ -456,18 +454,35 @@ else{
   $('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
 }
 const BOARD=%%BOARD%%;
-const BTEXT={
- double:'A two-layer board with plated-through holes, laid out to period rules: wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. It is small: memory along the top (RAM, EPROM and address latch), the CPU and the 1861 below, the crystal, reset parts, keys and Q LED along the front edge, and power in and video out at the right edge. The layout and routing come from the same netlist as the schematic, Freerouting routes it, and ground fills the spare copper on both sides. A check confirms that every pad carries the schematic\'s net, and KiCad\'s design-rule check passes with no errors.'};
-if(!BOARD)$('boardsec').hidden=true;
-if(BOARD){$('boardtext').textContent=BTEXT[BOARD.style]||'';$('etchdl').hidden=BOARD.style!=='single';
-  const rows=[['Size',`${BOARD.width_mm} × ${BOARD.height_mm} mm`],['Copper',BOARD.layers],
-  ['Tracks',`${BOARD.signal_mm} mm signals, ${BOARD.power_mm} mm power, ${BOARD.clearance_mm} mm clearance`],
-  BOARD.style==='single'?['Wire jumpers',`${BOARD.jumpers}, about ${(BOARD.jumper_mm/1000).toFixed(1)} m of wire in all`]:['Vias',`${BOARD.vias}`]];
-  $('boardfacts').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
-const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
-$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
-  $('boardimg').src=`life0-${v}.jpg`;$('boardimg').alt=`3D render of the LIFE-0 board, ${ALT[v]}`;
-  $('views').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+const BLIST=!BOARD?[]:Array.isArray(BOARD)?BOARD:[BOARD];
+const BTITLE={'life0':'Period board, 1978','life0-modern':'Modern board, to make today'};
+if(!BLIST.length)$('boardsec').hidden=true;
+else{
+  BLIST.sort((a,b)=>(a.name||'').length-(b.name||'').length);
+  $('boards').innerHTML=BLIST.map(B=>{const n=B.name||'life0';return `<h3>${BTITLE[n]||n}</h3>
+  <table style="max-width:75ch"><tbody>${[['Size',`${B.width_mm} × ${B.height_mm} mm`],['Copper',B.layers],
+    ['Tracks',`${B.signal_mm} mm signals, ${B.power_mm} mm power, ${B.clearance_mm} mm clearance`],['Vias',`${B.vias}`]]
+    .map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+  <div class="seg" role="group" aria-label="${BTITLE[n]||n} view" data-n="${n}">
+    <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button></div>
+  <figure class="board"><img src="${n}-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-0 ${(BTITLE[n]||n).toLowerCase()}, angled view" loading="lazy"></figure>
+  <p class="note"><a href="${n}-gerbers.zip" download>Gerber and drill files</a> (zip, for a board house).</p>`;}).join('');
+  const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
+  $('boards').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const g=b.parentElement,n=g.dataset.n,v=b.dataset.v;
+    const img=g.nextElementSibling.querySelector('img');img.src=`${n}-${v}.jpg`;img.alt=img.alt.replace(/, [^,]*$/,', '+ALT[v]);
+    g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+}
+const MBOM=%%MODERNBOM%%;
+if(MBOM){
+  const CAT2=r=>/^U/.test(r)?'Integrated circuits':/^(Y|D|Q|X)\d/.test(r)?'Other semiconductors':/^R/.test(r)?'Resistors':/^C/.test(r)?'Capacitors':'Connectors, switches and hardware';
+  const ORD=['Integrated circuits','Other semiconductors','Resistors','Capacitors','Connectors, switches and hardware'];
+  const e2=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let h='';for(const c of ORD){const rows=MBOM.filter(r=>CAT2(r.refs)===c);if(!rows.length)continue;
+    h+=`<tr class="cat"><td colspan="4">${c}</td></tr>`+rows.map(r=>`<tr><td>${r.qty}</td><td class="mono">${e2(r.refs)}</td><td>${e2(r.part)}</td><td>${e2(r.desc)}</td></tr>`).join('');}
+  $('bom2').tBodies[0].innerHTML=h;
+  const csv2=['Qty,Reference,Part,Description',...ORD.flatMap(c=>MBOM.filter(r=>CAT2(r.refs)===c)).map(r=>[r.qty,r.refs,r.part,r.desc].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+  $('cpybom2').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv2);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+}
 $('diag').innerHTML=`<svg viewBox="0 0 900 250" role="img" aria-label="Block diagram: the 1802 with ROM, RAM and address latch on its bus; the CDP1861 takes DMA bytes from the bus and sends composite video to the monitor; three keys on EF2-EF4">
 <style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--acc);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--acc);stroke-width:2;fill:none}</style>
 <line class="ln" x1="40" y1="125" x2="560" y2="125"/><text class="s" x="330" y="117">address + data bus</text>

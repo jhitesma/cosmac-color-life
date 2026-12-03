@@ -1,22 +1,39 @@
-"""LIFE-0 board: size and placement for tools/pcb.py. Six ICs: memory along the top,
-CPU and 1861 below; clock, reset, keys and LED along the front edge; power and video
-out at the right edge."""
-NAME = 'life0'
-W0, H0 = 140.0, 122.0
-SPREAD = 1.12
+"""LIFE-0 boards for tools/pcb.py, in two builds (PCB_BOARD picks one):
 
-FOOTPRINTS = {
-  'Y1': ('Crystal', 'Crystal_HC18-U_Vertical'),
-  'D2': ('LED_THT', 'LED_D5.0mm'),
-}
+  period  the 1978 board: home-etch rules, the 1.76064 MHz crystal, 2716 and 6264
+  modern  the board to make today: board-house rules (0.25 mm tracks, 0.2 mm clearance,
+          library pads), compact, the modern netlist (LIFE_NETLIST=modern: 3.579545 MHz
+          oscillator halved by a 74HC74, AT28C16, AS6C6264, barrel jack)
 
-PLACE = {
-  'U5':  (20, 40, 90), 'U4': (60, 40, 90), 'U3': (96, 40, 90),
-  'U1':  (20, 86, 90), 'U2': (78, 86, 90),
-  'RN2': (22, 56, 0), 'RN1': (48, 60, 0),
-  'Y1':  (20, 96, 0), 'R1': (20, 102, 0), 'C1': (34, 96, 0), 'C2': (34, 102, 0),
-  'R2':  (92, 96, 0), 'C3': (106, 96, 0), 'D1': (92, 102, 0), 'SW4': (106, 104, 0),
-  'SW1': (40, 112, 0), 'SW2': (54, 112, 0), 'SW3': (68, 112, 0), 'R5': (76, 106, 0), 'D2': (84, 114, 0),
-  'R3':  (112, 80, 0), 'R4': (112, 88, 0), 'J2': (140, 84, 180),
-  'U6':  (122, 12, 0), 'C4': (122, 24, 0), 'C5': (132, 30, 0), 'J1': (134, 22, 90),
+Both: memory along the top, CPU and 1861 below, keys, reset and Q LED along the front
+edge, power in and video out at the right edge."""
+
+BOARDS = {
+  'period': dict(
+    NAME='life0', W0=140.0, H0=122.0, SPREAD=1.12,
+    FOOTPRINTS={'Y1': ('Crystal', 'Crystal_HC18-U_Vertical'), 'D2': ('LED_THT', 'LED_D5.0mm')},
+    PLACE={
+      'U5':  (20, 40, 90), 'U4': (60, 40, 90), 'U3': (96, 40, 90),
+      'U1':  (20, 86, 90), 'U2': (78, 86, 90),
+      'RN2': (22, 56, 0), 'RN1': (48, 60, 0),
+      'Y1':  (20, 96, 0), 'R1': (20, 102, 0), 'C1': (34, 96, 0), 'C2': (34, 102, 0),
+      'R2':  (92, 96, 0), 'C3': (106, 96, 0), 'D1': (92, 102, 0), 'SW4': (106, 104, 0),
+      'SW1': (40, 112, 0), 'SW2': (54, 112, 0), 'SW3': (68, 112, 0), 'R5': (76, 106, 0), 'D2': (84, 114, 0),
+      'R3':  (112, 80, 0), 'R4': (112, 88, 0), 'J2': (140, 84, 180),
+      'U6':  (122, 12, 0), 'C4': (122, 24, 0), 'C5': (132, 30, 0), 'J1': (134, 22, 90),
+    }),
+  'modern': dict(
+    NAME='life0-modern', NETLIST='modern', W0=140.0, H0=106.0, SPREAD=1.0,
+    SIG_W=0.25, PWR_W=0.5, CLR=0.2, VIA=(0.6, 0.3), PADS='library',
+    FOOTPRINTS={'D2': ('LED_THT', 'LED_D5.0mm')},
+    EDGE=[],                                     # the jack is placed by hand: its opening on the edge
+    PLACE={
+      'U5':  (10, 36, 90), 'U4': (50, 36, 90), 'U3': (84, 36, 90),
+      'U1':  (10, 80, 90), 'U2': (64, 80, 90), 'X1': (100, 62, 0), 'U7': (100, 80, 90),
+      'RN2': (12, 48, 0), 'RN1': (36, 50, 0),
+      'SW1': (10, 94, 0), 'SW2': (22, 94, 0), 'SW3': (34, 94, 0), 'SW4': (48, 94, 0),
+      'R5':  (60, 88, 0), 'D2': (74, 96, 0), 'R2': (82, 88, 0), 'C3': (96, 88, 0), 'D1': (82, 94, 0),
+      'R3':  (104, 94, 0), 'R4': (104, 100, 0), 'J2': (140, 84, 180),
+      'U6':  (116, 10, 0), 'C4': (116, 22, 0), 'C5': (126, 30, 0), 'J1': (126, 50, 180),
+    }),
 }

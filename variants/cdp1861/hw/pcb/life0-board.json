@@ -11,5 +11,7 @@
  "jumper_wires": 0,
  "jumper_mm": 0,
  "tracks": 865,
- "parts": 33
+ "parts": 33,
+ "board": "period",
+ "name": "life0"
 }
