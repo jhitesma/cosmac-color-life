@@ -78,5 +78,6 @@ tools:
 	@echo "pcbnew:      $$($(PY) -c 'import pcbnew; print(pcbnew.Version())' 2>/dev/null || echo 'not importable')"
 	@echo "java:        $$(java -version 2>&1 | grep -i version | head -n1 || echo not installed)"
 	@echo "freerouting: $$(test -f $$HOME/.local/share/freerouting/freerouting.jar && echo installed || echo 'not installed')"
-	@echo "claude:      $$(claude --version 2>/dev/null || echo 'not installed')"
+	@echo "gh:          $$(gh --version 2>/dev/null | head -n1 || echo 'not installed')"
+	@echo "claude:$$(claude --version 2>/dev/null || echo 'not installed')"
 	@echo "playwright:  $$(playwright --version 2>/dev/null || echo 'not installed')"
