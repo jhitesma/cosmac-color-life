@@ -252,6 +252,27 @@ between IC pins, 0.25 mm clearance, library pads), like 1979 commercial boards.
 board 258 × 197 mm, 130 vias, 523 pads; colour board 237 × 148 mm, 119 vias,
 483 pads; DRC 0 errors each. Tagged rev-c.
 
+### Q-22 · COSMAC VDP: a modern, general-purpose video card for the 1802
+**Raised 2026-12-02 (user):** besides period video chips, a modern video
+option for 1802 systems in general, not tuned only for Life, with resolution
+switchable on the fly (resolution vs speed).
+**Decided 2026-12-02 (user):** connect through a **generic header** (several
+of the user's own 1802 systems need it), not the 1802/Mini bus. Platform for
+v1: **RP2350B** (HSTX DVI, PIO bus capture, 48 GPIO, e.g. Pimoroni Pico Plus
+2); an FPGA build (e.g. Tang Nano 20K) stays a possible second implementation
+of the same spec. ESP32-S3 (VGA only, shared PSRAM bandwidth), STM32H7
+(external HDMI transmitter and SDRAM) and Raspberry Pi boards (boot time,
+GPIO jitter) were considered and set aside.
+**Progress 2026-12-02:** `cards/cosmac-vdp/SPEC.md` v0.1 draft: fixed
+640 × 480 DVI output, two layers (bitmap, text, tile) with independent H/V
+scale ×1–×16 and 1–8 bpp, 256-entry palette, two auto-stepping VRAM pointers,
+blitter, shadowed registers with commit at vertical blank, 20-pin header with
+open-drain /INT and /FLAG, two I/O ports (default 5 and 6).
+**Open:** user review of the spec; then the JS reference model and
+conformance tests, RP2350 firmware (Pico SDK and ARM toolchain into the dev
+container), schematic and PCB. Sprites, sound and keyboard input are
+reserved for v0.2. The user may have FPGA boards on hand (not yet identified).
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

@@ -39,6 +39,8 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
   long branch.
 - `variants/<name>/` one machine each: `rom/`, `emu/`, `hw/`, `web/`, `test/`.
   `variants/cdp1864` is LIFE-1 (current hardware revision B).
+- `cards/<name>/` add-on hardware for 1802 systems in general (not a Life
+  unit): `cards/cosmac-vdp/SPEC.md` is the modern video card's contract.
 - `scripts/build_site.py` inlines emulator, ROM and schematic into each
   variant's page; `site/index.html` is the comparison landing page.
 
