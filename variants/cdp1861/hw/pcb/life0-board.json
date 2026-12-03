@@ -3,15 +3,15 @@
  "board": "period",
  "name": "life0",
  "width_mm": 157,
- "height_mm": 137,
+ "height_mm": 146,
  "layers": "two layers, plated through holes",
- "vias": 106,
+ "vias": 119,
  "signal_mm": 0.8,
  "power_mm": 1.5,
  "clearance_mm": 0.5,
  "jumpers": 0,
  "jumper_wires": 0,
  "jumper_mm": 0,
- "tracks": 1077,
- "parts": 34
+ "tracks": 1256,
+ "parts": 38
 }

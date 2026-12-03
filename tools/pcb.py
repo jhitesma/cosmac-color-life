@@ -65,6 +65,7 @@ def fp_for(ref, p):
     if t == 'LM323K': return 'Package_TO_SOT_THT', 'TO-3'
     if t == 'JP4': return 'Connector_PinHeader_2.54mm', 'PinHeader_2x04_P2.54mm_Vertical'
     if t == 'OSC14': return 'Oscillator', 'Oscillator_DIP-14'
+    if t == 'INV6': return 'Package_DIP', 'DIP-14_W7.62mm_Socket'
     if t == 'JACK': return 'Connector_BarrelJack', 'BarrelJack_Horizontal'
     if t == 'NPN': return 'Package_TO_SOT_THT', 'TO-92_Inline_Wide'
     if t == 'SIP9': return 'Resistor_THT', 'R_Array_SIP9'
@@ -234,8 +235,11 @@ def place(out):
         return nets[n]
     byp = {c: at.split() for c, at in schem.BYP if len(at.split()) == 3}   # C10 -> ['U1', 'VDD', '40']
     mine = set(PLACE) | {c for c, (ic, _, _) in byp.items() if ic in PLACE}
+    missing = sorted(set(schem.P) - mine)
+    if missing and not C('PARTIAL'):                       # only a split unit's boards may leave parts out
+        raise SystemExit(f'no placement for {", ".join(missing)}')
     for ref, p in schem.P.items():
-        if _B and ref not in mine: continue                # on another of the unit's boards
+        if ref not in mine: continue                       # on another of the unit's boards
         lib, name = fp_for(ref, p)
         f = rca_footprint(b) if name == 'RCA' else load(lib, name)
         f.SetReference(ref); f.SetValue(p['value'])

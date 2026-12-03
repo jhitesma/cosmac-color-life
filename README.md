@@ -30,7 +30,8 @@ LIFE-3 uses key 4 for a fine age ramp (every age 1–15 its own colour); the
 six-band rule above stays the default.
 
 LIFE-0 is black and white: no ages, keys 0 and 1 as above, key 2 inverts the
-picture, and there is no key 3. Its three keys sit on EF2–EF4.
+picture, and key 3 is reserved. Its keypad is wired as on the ELF II (INP 4,
+EF4).
 
 ## Add-on cards
 

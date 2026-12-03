@@ -12,7 +12,7 @@ HOUSE = dict(SIG_W=0.3, PWR_W=1.0, CLR=0.25, VIA=(1.0, 0.5), PADS='library')
 # pin 1 at the lower left, and lays a 2 x 20 header along the board with pin 1 at the left.
 BOARDS = {
   'main': dict(
-    NAME='life1-main', W0=230.0, H0=176.0, SPREAD=1.12, **HOUSE,
+    NAME='life1-main', W0=230.0, H0=176.0, SPREAD=1.12, PARTIAL=True, **HOUSE,
     FOOTPRINTS={
       'J1': ('Connector_Molex', 'Molex_KK-396_A-41791-0008_1x08_P3.96mm_Vertical'),
       'Y1': ('Crystal', 'Crystal_HC18-U_Vertical'),
@@ -37,7 +37,7 @@ BOARDS = {
       'J1':  (224, 150, 90), 'J2': (224, 84, 90),
     }),
   'colour': dict(
-    NAME='life1-colour', W0=212.0, H0=132.0, SPREAD=1.12, **HOUSE,
+    NAME='life1-colour', W0=212.0, H0=132.0, SPREAD=1.12, PARTIAL=True, **HOUSE,
     FOOTPRINTS={'J4': ('Connector_PinHeader_2.54mm', 'PinHeader_2x20_P2.54mm_Vertical')},
     EDGE=[],
     # J4 along the top; D colour RAM, write buffers and gates; E the two latch stages and

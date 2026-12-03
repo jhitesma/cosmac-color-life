@@ -40,15 +40,18 @@ TYPES = {
  '7805': T([(1,'IN'),(2,'GND')],[(3,'OUT')],''),
  '74HC74': T([(2,'1D'),(3,'1CLK'),(1,'/1CLR'),(4,'/1PRE'),(12,'2D'),(11,'2CLK'),(13,'/2CLR'),(10,'/2PRE')],
              [(5,'1Q'),(6,'/1Q'),(9,'2Q'),(8,'/2Q')], 'VCC 14 · GND 7'),
- '74LS00': T([(1,'1A'),(2,'1B'),(4,'2A'),(5,'2B'),(9,'3A'),(10,'3B'),(12,'4A'),(13,'4B')],
-             [(3,'1Y'),(6,'2Y'),(8,'3Y'),(11,'4Y')], 'VCC 14 · GND 7'),
+ 'INV6': T([(1,'1A'),(3,'2A'),(5,'3A'),(9,'4A'),(11,'5A'),(13,'6A')],
+           [(2,'1Y'),(4,'2Y'),(6,'3Y'),(8,'4Y'),(10,'5Y'),(12,'6Y')], 'VCC 14 · GND 7'),
+ 'MM74C922': T([(1,'Y1'),(2,'Y2'),(3,'Y3'),(4,'Y4'),(11,'X1'),(10,'X2'),(8,'X3'),(7,'X4'),(5,'OSC'),(6,'KBM'),(13,'/OE')],
+               [(17,'A'),(16,'B'),(15,'C'),(14,'D'),(12,'DA')], 'VCC 18 · GND 9'),
+ 'CONN8': T([(1,'1'),(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8')],[],''),
  'JACK': T([(1,'TIP')],[(2,'SLEEVE'),(3,'SWITCH')],''),
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN2': T([(1,'1'),(2,'2')],[],''),
  'RCA': T([(1,'PIN')],[(2,'SLEEVE')],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
-KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74', '74LS00':'74LS00'}
+KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74', 'INV6':'74HC04'}
 
 P = {}
 def part(ref, typ, value, desc, nets):
@@ -60,9 +63,9 @@ MA = [f'MA{i}' for i in range(8)]
 
 # ---------------- sheet 1: CPU, clock, reset, video ----------------
 part('U1', 'CDP1802', 'CDP1802ACE', 'CPU, 8-bit CMOS, 1.76 MHz', {
-  1:'CLK', 39:'XTAL', 3:'/CLEAR', 2:'+5V', 36:'/INT', 37:'/DMAOUT', 38:'/DMAIN', 24:'/EF1', 23:'/KEY0', 22:'/KEY1', 21:'/KEY2',
+  1:'CLK', 39:'XTAL', 3:'/CLEAR', 2:'+5V', 36:'/INT', 37:'/DMAOUT', 38:'/DMAIN', 24:'/EF1', 23:'/EF2', 22:'/EF3', 21:'/EF4',
   **{15-i: BUS[i] for i in range(8)}, **{25+i: MA[i] for i in range(8)},
-  34:'TPA', 33:'TPB', 7:'/MRD', 35:'/MWR', 5:'SC1', 6:'SC0', 19:'N0', 18:'N1', 17:'NC', 4:'Q'})
+  34:'TPA', 33:'TPB', 7:'/MRD', 35:'/MWR', 5:'SC1', 6:'SC0', 19:'N0', 18:'N1', 17:'N2', 4:'Q'})
 part('Y1', '2PIN', '1.76064 MHz', 'Crystal, parallel resonant, HC-18/U (the 1861 data sheet\'s NTSC frequency)', {1:'CLK', 2:'XTAL'})
 part('R1', '2PIN', '10 MΩ', 'Oscillator feedback', {1:'CLK', 2:'XTAL'})
 part('C1', '2PIN', '22 pF', 'Oscillator load', {1:'CLK', 2:'GND'})
@@ -74,8 +77,8 @@ part('R2', '2PIN', '10 kΩ', 'Power-on reset (into the 1861\'s Schmitt trigger)'
 part('C3', '2PIN', '10 µF 16 V', 'Power-on reset, tantalum', {1:'/RESET', 2:'GND'})
 part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'+5V', 2:'/RESET'})
 part('SW4', '2PIN', 'Pushbutton', 'Reset', {1:'/RESET', 2:'GND'})
-part('RN1', 'SIP9', '10 kΩ × 8', 'Bussed SIP, pull-ups: the 1861\'s open-drain /INT and /DMAO, /DMA IN, the three keys', {
-  1:'+5V', 2:'/INT', 3:'/DMAOUT', 4:'/DMAIN', 5:'/KEY0', 6:'/KEY1', 7:'/KEY2', 8:'NC', 9:'NC'})
+part('RN1', 'SIP9', '10 kΩ × 8', 'Bussed SIP, pull-ups: the 1861\'s open-drain /INT and /DMAO, /DMA IN, unused EF2 and EF3', {
+  1:'+5V', 2:'/INT', 3:'/DMAOUT', 4:'/DMAIN', 5:'/EF2', 6:'/EF3', 7:'NC', 8:'NC', 9:'NC'})
 part('R3', '2PIN', '2.2 kΩ', 'Video mixer: dots (values from the AVI ELF II, proven with the 1861\'s weak outputs)', {1:'VID', 2:'VIDEO'})
 part('R4', '2PIN', '2.2 kΩ', 'Video mixer: composite sync', {1:'/CSYNC', 2:'VIDEO'})
 part('R6', '2PIN', '1 kΩ', 'Video mixer: load, so the level holds with or without the monitor\'s 75 Ω', {1:'VIDEO', 2:'GND'})
@@ -92,9 +95,17 @@ part('U5', '6264', 'HM6264LP-15', '8 KB static RAM, 2 KB used at 0800–0FFF (CE
   **{[10,9,8,7,6,5,4,3][i]: MA[i] for i in range(8)}, 25:'A8', 24:'A9', 21:'A10', 23:'GND', 2:'GND', 1:'NC',
   20:'GND', 26:'A11', 22:'/MRD', 27:'/MWR', 11:BUS[0], 12:BUS[1], 13:BUS[2], 15:BUS[3], 16:BUS[4], 17:BUS[5], 18:BUS[6], 19:BUS[7]})
 part('RN2', 'SIP9', '10 kΩ × 8', 'Bussed SIP, data bus pull-ups (2716 TTL highs into the CMOS 1802)', {1:'+5V', **{2+i: BUS[i] for i in range(8)}})
-part('SW1', '2PIN', 'Pushbutton', 'Key 0: counter on/off (EF2)', {1:'/KEY0', 2:'GND'})
-part('SW2', '2PIN', 'Pushbutton', 'Key 1: new soup (EF3)', {1:'/KEY1', 2:'GND'})
-part('SW3', '2PIN', 'Pushbutton', 'Key 2: invert the picture (EF4)', {1:'/KEY2', 2:'GND'})
+# Keypad, wired like the ELF II's: the key code is read with INP 4 and EF4 is low while a key
+# is held. N2 is high only during I/O instructions 4-7, and the ROM uses only INP 4 of them.
+part('U9', 'MM74C922', 'MM74C922N', '16-key encoder with debounce; outputs enabled by INP 4 (N2)', {
+  1:'KY1', 2:'KY2', 3:'KY3', 4:'KY4', 11:'KX1', 10:'KX2', 8:'KX3', 7:'KX4', 5:'KOSC', 6:'KKBM', 13:'/N2',
+  17:BUS[0], 16:BUS[1], 15:BUS[2], 14:BUS[3], 12:'KDA'})
+part('C6', '2PIN', '0.1 µF', 'Keypad scan oscillator', {1:'KOSC', 2:'GND'})
+part('C7', '2PIN', '1 µF', 'Key-bounce mask', {1:'KKBM', 2:'GND'})
+part('J3', 'CONN8', 'Molex KK 8-pin', 'Keypad: ribbon to the front-panel hex keypad (key k at row k÷4, column k mod 4)', {
+  1:'KY1', 2:'KY2', 3:'KY3', 4:'KY4', 5:'KX1', 6:'KX2', 7:'KX3', 8:'KX4'})
+part('U10', 'INV6', 'CD4069UBE', 'Inverters: N2 to the keypad\'s /OE, key held to EF4 (four unused)', {
+  1:'N2', 2:'/N2', 3:'KDA', 4:'/EF4', 5:'GND', 6:'NC', 9:'GND', 8:'NC', 11:'GND', 10:'NC', 13:'GND', 12:'NC'})
 part('R5', '2PIN', '1 kΩ', 'Q LED current limit', {1:'Q', 2:'QLED'})
 part('D2', '2PIN', 'LED, red', 'Q: blinks once a generation', {1:'GND', 2:'QLED'})
 part('U6', '7805', 'µA7805C', '+5 V regulator, TO-220', {1:'+9V', 2:'GND', 3:'+5V'})
@@ -110,23 +121,23 @@ part('J1', 'CONN2', 'Molex KK 2-pin', 'Power in: 1 +7 to +12 V DC, 2 GND', {1:'+
 # an AS6C6264 SRAM go in the same sockets; power comes in on a 2.1 mm barrel jack.
 MODERN = os.environ.get('LIFE_NETLIST') == 'modern'
 if MODERN:
-    # The clock exactly as on the AVI ELF II reproduction (Rev D, A15/A16, Y1, R30-R32, C7,
-    # C10), which is known to start: a 3.579545 MHz crystal in a two-gate 74LS00 oscillator,
-    # each gate biased by 470 ohm feedback (this needs LS inputs; an HC gate will not bias
-    # this way), buffered by a third gate into a 74HC74 wired to toggle. Q is the 1802's
-    # CLOCK (with the AVI's 10k pull-up and 330 pF to ground); /Q, the inverted clock, drives
-    # the 1861's /CLK, so the 1802's XTAL pin is left open.
-    for r in ('Y1', 'R1', 'C1', 'C2'): del P[r]
-    part('Y1', '2PIN', '3.579545 MHz', 'Colour-burst crystal, HC-49/U (e.g. Abracon AB-3.579545MHZ-B2)', {1:'XA', 2:'XB'})
-    part('U8', '74LS00', '74LS00', 'Crystal oscillator (gates 1, 2) and buffer (gate 3). Must be LS: the 470 Ω bias needs TTL inputs', {
-      1:'XA', 2:'XA', 3:'XM', 4:'XM', 5:'XM', 6:'XB', 9:'XB', 10:'XB', 8:'OSC', 12:'GND', 13:'GND', 11:'NC'})
-    part('R1', '2PIN', '470 Ω', 'Oscillator bias, gate 1', {1:'XA', 2:'XM'})
-    part('R7', '2PIN', '470 Ω', 'Oscillator bias, gate 2', {1:'XM', 2:'XB'})
-    part('C1', '2PIN', '18 pF', 'Oscillator', {1:'XA', 2:'GND'})
+    # The clock after dmadole's 1802/Mini Pixie card: the textbook Pierce oscillator, one
+    # unbuffered CMOS inverter with 1M bias and the 3.579545 MHz crystal between two 18 pF
+    # capacitors, then a flip-flop to toggle. It needs no particular logic family beyond the
+    # inverter being UNBUFFERED (74HCU04 or CD4069UB; a buffered 74HC04 is the trap), and
+    # every part is CMOS, so the 1802 sees full CMOS levels. The divider is a 74HC74 (a
+    # CD4013B is only guaranteed to 3.5 MHz at 5 V). Q is the 1802's CLOCK and /Q, the
+    # inverted clock, the 1861's /CLK, as on the AVI ELF II. The same 74HCU04 gives the
+    # keypad's two inversions, so it replaces U10.
+    for r in ('Y1', 'R1', 'C1', 'C2', 'U10'): del P[r]
+    part('Y1', '2PIN', '3.579545 MHz', 'Colour-burst crystal, HC-49/U, 18 pF load (e.g. Abracon AB-3.579545MHZ-B2)', {1:'XA', 2:'XB'})
+    part('U8', 'INV6', '74HCU04', 'UNBUFFERED inverters: crystal oscillator (gate 3); N2 to the keypad\'s /OE; key held to EF4', {
+      1:'N2', 2:'/N2', 3:'KDA', 4:'/EF4', 5:'XA', 6:'XB', 9:'GND', 8:'NC', 11:'GND', 10:'NC', 13:'GND', 12:'NC'})
+    part('R1', '2PIN', '1 MΩ', 'Oscillator bias', {1:'XA', 2:'XB'})
+    part('C1', '2PIN', '18 pF', 'Crystal load', {1:'XA', 2:'GND'})
+    part('C2', '2PIN', '18 pF', 'Crystal load', {1:'XB', 2:'GND'})
     part('U7', '74HC74', '74HC74', 'Divide by 2: Q = 1802 CLOCK 1.79 MHz, /Q = 1861 /CLK (other half unused)', {
-      2:'/CLKD', 3:'OSC', 1:'+5V', 4:'+5V', 5:'CLK', 6:'/CLKD', 12:'GND', 11:'GND', 13:'+5V', 10:'+5V', 9:'NC', 8:'NC'})
-    part('R8', '2PIN', '10 kΩ', 'CPU clock pull-up (as on the AVI ELF II)', {1:'+5V', 2:'CLK'})
-    part('C2', '2PIN', '330 pF', 'CPU clock edge shaping (as on the AVI ELF II)', {1:'CLK', 2:'GND'})
+      2:'/CLKD', 3:'XB', 1:'+5V', 4:'+5V', 5:'CLK', 6:'/CLKD', 12:'GND', 11:'GND', 13:'+5V', 10:'+5V', 9:'NC', 8:'NC'})
     P['U1']['nets'][39] = 'NC'
     P['U2']['nets'][1] = '/CLKD'
     P['U4'].update(value='AT28C16-15PU', desc='2 KB EEPROM, Life ROM, 0000–07FF (pin 21 is /WE, held high)')
@@ -149,8 +160,8 @@ for ref in sorted([r for r in P if r[0] in 'UX' and r != 'U6'], key=lambda r: (r
 BYP += [('C5', 'U6 out')]
 
 SHEETS = [
-  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['Y1', 'U8', 'R1', 'R7', 'C1', 'U7', 'R8', 'C2'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'R6', 'J2']]),
-  ('2', 'Memory, keys, power and decoupling', [['U3', 'U4'], ['U5', 'RN2'], ['SW1', 'SW2', 'SW3', 'R5', 'D2', 'U6', 'C4', 'J1']]),
+  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['Y1', 'U8', 'R1', 'C1', 'C2', 'U7'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'R6', 'J2']]),
+  ('2', 'Memory, keypad, power and decoupling', [['U3', 'U4'], ['U5', 'RN2'], ['U9', 'C6', 'C7'] + ([] if MODERN else ['U10']), ['J3', 'R5', 'D2', 'U6', 'C4', 'J1']]),
 ]
 POWER_NETS = ('+5V', 'GND', '+9V')
 
@@ -283,7 +294,7 @@ def sheet(num, title, cols):
     W = max(x, 560); H = max(heights) + 70
     head = (f'<text class="ttl" x="10" y="22">{esc(title)}</text>'
             f'<g transform="translate({W-430},{H-62})"><rect class="bx" width="420" height="54"/><line class="pn" x1="0" y1="27" x2="420" y2="27"/><line class="pn" x1="320" y1="0" x2="320" y2="54"/>'
-            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev B</text>'
+            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev C</text>'
             f'<text class="vl" x="8" y="45">{esc(title)}</text><text class="vl" x="328" y="45">Sheet {num} of {len(SHEETS)}</text></g>')
     css = ('<style>svg.sch .bx{fill:none;stroke:currentColor;stroke-width:1.4}svg.sch .pn{stroke:currentColor;stroke-width:1.1}'
            'svg.sch .nm{font:11px "Share Tech Mono",monospace;fill:currentColor}svg.sch .no{font:9px "Share Tech Mono",monospace;fill:#888}'
@@ -310,11 +321,12 @@ def bom():
             i = j + 1
         return ', '.join(out)
     rows = [dict(qty=len(refs), refs=rng(refs), part=val, desc=desc) for (val, desc), refs in groups.items()]
-    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20, '74HC74':14, '74LS00':14}
+    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20, '74HC74':14, 'INV6':14, 'MM74C922':18}
     sizes = collections.Counter(pins[P[r]['type']] for r in P if P[r]['type'] in pins)
     for n in sorted(sizes, reverse=True):
         rows.append(dict(qty=sizes[n], refs='—', part=f'{n}-pin DIP socket', desc='Low-profile socket'))
-    rows += [dict(qty=1, refs='—', part='Heatsink', desc='TO-220 clip-on, for U6'),
+    rows += [dict(qty=16, refs='SW1–SW16', part='Key switch', desc='Front-panel hex keypad, keycaps 0–F (COSMAC layout), on a ribbon to J3'),
+             dict(qty=1, refs='—', part='Heatsink', desc='TO-220 clip-on, for U6'),
              dict(qty=1, refs='—', part='Monitor', desc='Any black-and-white or colour monitor or TV with a composite video input (NTSC timing: 15.72 kHz lines, 60 Hz fields)'),
              dict(qty=1, refs='—', part='PCB', desc='Logic board')]
     return rows

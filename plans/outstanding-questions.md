@@ -233,6 +233,15 @@ J.B. Langston's TMS9918A card). Needs a netlist of its own; to scope with the us
   10 kΩ pull-up and 330 pF on CLOCK; the 1861's /CLK from the flip-flop's /Q
   rather than the 1802's XTAL pin, as on the AVI board. The period board keeps the
   data sheet's 1.76064 MHz crystal on the 1802's oscillator (as on the VIP).
+  **Superseded 2026-12-03 (Rev C, user):** the ELF II clock is fragile (two-gate
+  LS oscillator that needs LS; LS-level output that needs an HC divider: the user
+  was bitten by exactly that). The modern board now uses dmadole's 1802/Mini Pixie
+  card clock: a Pierce oscillator on one unbuffered inverter (74HCU04; 1M, 2 x
+  18 pF, 3.579545 MHz) and a 74HC74 (a CD4013B is only rated 3.5 MHz at 5 V);
+  Q -> 1802 CLOCK, /Q -> 1861 /CLK. All-CMOS path; no pull-up or 330 pF.
+- Keypad: **Decided 2026-12-03 (user), Rev C:** a 74C922 hex keypad wired as on
+  the ELF II (INP 4, EF4 = key held; N2 inverted enables it), so the ROM runs the
+  same on the user's ELF II (type the key, press INPUT). Keys 3-F reserved.
 - The ROM image is meant to run on the user's ELF II with an 1861 for an early
   hardware check (keys: only EF4 = INPUT reaches it, as key 2).
 

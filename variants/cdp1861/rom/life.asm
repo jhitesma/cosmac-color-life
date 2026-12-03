@@ -1,6 +1,6 @@
 ; =====================================================================
 ;  LIFE-0  black-and-white Life demonstration unit  --  ROM (2716, 2 KB)
-;  CDP1802 @ 1.76 MHz, CDP1861 (NTSC, 64 x 32 format), three keys
+;  CDP1802 @ 1.76 MHz, CDP1861 (NTSC, 64 x 32 format), hex keypad
 ;  Field: 64 x 32 cells, torus.  Each cell = one dot, shown 4 lines tall.
 ; =====================================================================
 ;  Memory map (A11 selects: 2716 when low, RAM when high)
@@ -9,8 +9,9 @@
 ;  a COSMAC ELF/VIP-style machine with 4 KB at 0000.
 ;  I/O
 ;   INP 1  1861 display on (N0 -> DISP ON)   EF1  1861 EFX
-;   EF2    key 0: counter on/off             EF3  key 1: new soup
-;   EF4    key 2: invert the picture         Q    toggles every generation
+;   INP 4  keypad code (74C922, N2 -> /OE)   EF4  key held (as on the ELF II)
+;   Keys: 0 counter on/off, 1 new soup, 2 invert; 3-F reserved
+;   Q      toggles every generation
 ;  Registers
 ;   R0 DMA pointer  R1 interrupt PC  R2 stack  R3 main PC
 ;   R4 keypad poll PC  R5 -> VARS (fixed)  R6.1 page of the shown bitmap
@@ -24,7 +25,6 @@ SLOTS   = 0x0C          ; three unpacked rows, 66 bytes each, at 0C00, 0D00, 0E0
 VARS    = 0x0F80
 STACK   = 0x0FFF
 V_HELD  = 1             ; VARS+0 is scratch; keys held at the last poll
-V_PRS   = 2             ; keys newly pressed (scratch)
 V_PEND  = 3             ; pending action: 2 = new soup, 3 = redraw
 V_SHOW  = 4             ; 1 = counter shown
 V_INV   = 5             ; 0 or FF: invert the picture
@@ -81,71 +81,60 @@ DISP:   SEX R2                  ; 27
 
 ; ---------------------------------------------------------------------
 ;  Keypad poll.  Called with SEP R4, returns with SEP R3.
-;  Key 0 and key 2 change a setting and ask for a redraw; key 1 asks
-;  for a new soup.  Returns D = V_PEND.  Uses only R5 and D; X = R5.
+;  As on the ELF II: EF4 is low while a key is held, INP 4 reads its
+;  code.  Key 0 and key 2 change a setting and ask for a redraw; key 1
+;  asks for a new soup; keys 3-F are reserved.  Returns D = V_PEND.
+;  Uses only R5 and D; X = R5.
 ; ---------------------------------------------------------------------
 POLLX:  SEP R3
 POLL:   SEX R5
-        LDI 0                   ; keys held now: bit k = key k
-        BN2 PK1
-        ORI 1
-PK1:    BN3 PK2
-        ORI 2
-PK2:    BN4 PK3
-        ORI 4
-PK3:    STR R5                  ; V0 = now
-        INC R5
-        XOR                     ; D = now ^ held
-        INC R5
-        STR R5                  ; V_PRS = changed
-        DEC R5
-        DEC R5
-        LDN R5
-        INC R5
-        STR R5                  ; held = now
-        INC R5
-        AND                     ; now & changed: the new presses
-        STR R5                  ; R5 -> V_PRS
-        ANI 2
-        BZ PN1
-        INC R5                  ; key 1: new soup
-        LDI 2
+        B4 KEYDN
+        INC R5                  ; no key: clear held flag
+        LDI 0
         STR R5
         DEC R5
-PN1:    LDN R5
-        ANI 1
-        BZ PN0
-        INC R5                  ; key 0: counter on/off
+        BR RETP
+KEYDN:  INC R5
+        LDN R5
+        DEC R5
+        BNZ RETP                ; still the same press
         INC R5
+        LDI 1
+        STR R5
+        DEC R5
+        INP 4                   ; key code -> M(R5), D
+        ANI 0x0F
+        BZ K0
+        XRI 1
+        BZ K1
+        XRI 3
+        BZ K2
+        BR RETP                 ; keys 3-F: reserved
+K0:     LDI LOW(VARS+V_SHOW)    ; counter on/off
+        PLO R5
         LDN R5
         XRI 1
-        STR R5
-        DEC R5                  ; -> V_PEND: redraw, unless a new soup is pending
-        LDN R5
-        XRI 2
-        BZ PR0
-        LDI 3
-        STR R5
-PR0:    DEC R5
-PN0:    LDN R5
-        ANI 4
-        BZ PN2
-        INC R5                  ; key 2: invert
-        INC R5
-        INC R5
+        BR TOG
+K2:     LDI LOW(VARS+V_INV)     ; invert the picture
+        PLO R5
         LDN R5
         XRI 0xFF
-        STR R5
-        DEC R5
-        DEC R5                  ; -> V_PEND
+TOG:    STR R5
+        LDI LOW(VARS+V_PEND)    ; redraw, unless a new soup is pending
+        PLO R5
         LDN R5
         XRI 2
-        BZ PR2
+        BZ RETP
         LDI 3
         STR R5
-PR2:    DEC R5
-PN2:    INC R5
-        LDN R5                  ; D = V_PEND
+        BR RETP
+K1:     LDI LOW(VARS+V_PEND)    ; new soup
+        PLO R5
+        LDI 2
+        STR R5
+RETP:   LDI LOW(VARS+V_PEND)
+        PLO R5
+        LDN R5
         DEC R5
         DEC R5
         DEC R5                  ; R5 back to VARS
@@ -336,6 +325,10 @@ SBYTE:  SEX R5                  ; xorshift16 (7,9,8) in RD
         STR RF
         INC RF
         GLO RF
+        ANI 0x1F                ; every 32 bytes (about 25 ms) poll the keypad,
+        BNZ SNEXT               ; so a key released now is seen as released
+        SEP R4
+SNEXT:  GLO RF
         BNZ SBYTE
         LDI LOW(VARS+V_RNG)
         PLO RA

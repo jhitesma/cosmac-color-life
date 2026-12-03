@@ -9,7 +9,7 @@
 <style>
 /* VOICE: a 1978 hobbyist's demonstrator, plain and exact, proud of doing it with six chips.
    IDEA: the first of the line: the smallest machine that runs the Life ROM, on RCA's original "Pixie" chip, in a small monitor case.
-   PICTURE: a white-phosphor CRT showing the 64 x 32 field in its window, three keys and a reset button.
+   PICTURE: a white-phosphor CRT showing the 64 x 32 field in its window, a hex keypad and a reset button.
    COLOUR and TYPE: steel-blue case, brushed-aluminium panel, green accent (LIFE-1 walnut/red, LIFE-2 putty/teal, LIFE-3 graphite/amber); Archivo + Share Tech Mono.
    LAYOUT: cabinet first, service panel (speed, 1802 registers and 1861 state, RAM bitmaps) next, then the hardware manual and ROM listing. */
 :root{color-scheme:light dark;--bg:light-dark(#ece9e3,#121314);--ink:light-dark(#1d1e20,#ebe8e2);--muted:light-dark(#5f5f5c,#aaa79f);--line:light-dark(#d3cfc6,#2a2b2d);--card:light-dark(#f7f5f0,#1a1b1d);--cab:#41596a;--cab2:#22323d;--alu1:#d9d7d2;--alu2:#b6b3ac;--acc:#3e9e57;--acc2:light-dark(#2a7a40,#6cc985)}
@@ -111,8 +111,8 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 </head>
 <body>
 <main class="band"><div class="wrap">
-<h1>LIFE-0: Life on six chips and a "Pixie"</h1>
-<p class="sub">A theoretical 1978 demonstration unit: a CDP1802 and RCA's first video chip, the CDP1861, with one EPROM, one RAM, an address latch and a regulator, in a small black-and-white monitor case. It runs a 64 × 32 Life field from ROM. It is the smallest machine in the family, and the one meant to be built: the 1861 is the chip in the COSMAC VIP and the ELF II. Everything below runs on a cycle-counted emulation of that hardware, executing the real 1802 machine code.</p>
+<h1>LIFE-0: Life on RCA's "Pixie"</h1>
+<p class="sub">A theoretical 1978 demonstration unit: a CDP1802 and RCA's first video chip, the CDP1861, with one EPROM, one RAM, an address latch, a hex keypad and a regulator, in a small black-and-white monitor case. It runs a 64 × 32 Life field from ROM. It is the smallest machine in the family, and the one meant to be built: the 1861 is the chip in the COSMAC VIP and the ELF II. Everything below runs on a cycle-counted emulation of that hardware, executing the real 1802 machine code.</p>
 
 <section class="cab" aria-label="LIFE-0 cabinet">
   <div class="bezel"><div class="screen" id="scr"><canvas id="cv" width="960" height="720" aria-label="LIFE-0 display"></canvas></div></div>
@@ -142,7 +142,7 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
       <span>Picture</span><span id="sInv">—</span>
       <span>1861 sync errors</span><span id="sErr">—</span>
     </div>
-    <p class="note">Keyboard works too: 0, 1 and 2 press the matching key, R the reset button. The 1861's sync errors count anything that would make a real chip lose its place: an interrupt routine of the wrong length, or a 3-cycle instruction during the picture.</p>
+    <p class="note">Keyboard works too: 0–9 and A–F press the matching key, R the reset button. Keys 3–F are read by the ROM and reserved for later features. The 1861's sync errors count anything that would make a real chip lose its place: an interrupt routine of the wrong length, or a 3-cycle instruction during the picture.</p>
   </div>
   <div class="box">
     <h3>CDP1802 registers <span class="mono" id="where" style="font-weight:400;color:var(--muted)"></span></h3>
@@ -190,13 +190,12 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
       <tr><td class="mono">INP 1 (69)</td><td>1861 display on: N0 drives DISP ON</td></tr>
       <tr><td class="mono">N1</td><td>1861 DISP OFF; never used</td></tr>
       <tr><td class="mono">EF1</td><td>1861 EFX: low 4 lines before the picture starts and 4 before it ends</td></tr>
-      <tr><td class="mono">EF2</td><td>Key 0, held low</td></tr>
-      <tr><td class="mono">EF3</td><td>Key 1</td></tr>
-      <tr><td class="mono">EF4</td><td>Key 2</td></tr>
+      <tr><td class="mono">INP 4 (6C)</td><td>Keypad code, low 4 bits (74C922, enabled by N2)</td></tr>
+      <tr><td class="mono">EF4</td><td>Key held (74C922 data available, inverted)</td></tr>
       <tr><td class="mono">INT, DMA OUT</td><td>1861: interrupt two lines before the picture; 8 DMA bytes a line</td></tr>
       <tr><td class="mono">Q</td><td>LED, toggled once a generation</td></tr>
     </tbody></table>
-    <p class="note">The three keys go straight to the 1802's flag inputs, so no keypad encoder is needed. There is no key 3: on the colour units it switches the colour off, and LIFE-0 has none.</p>
+    <p class="note">The keypad is wired as on the ELF II: the key code on INP 4, a key held on EF4. So the ROM works the same on an ELF II with an 1861: type the key and press INPUT. N2 is high only during I/O instructions 4–7, and the ROM uses only INP 4 of those, so N2 alone, inverted, enables the encoder. There is no colour to switch, so key 3 is reserved here.</p>
   </div>
 </div>
 <h3>How a picture is made</h3>
@@ -204,13 +203,14 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <h3>Life in bits</h3>
 <p style="max-width:75ch">With no colour there are no ages to keep, so the field is a bitmap: 256 bytes for 2048 cells. Each generation goes a row at a time through three unpacked rows, 64 flags each plus the wrap-around cell at each end. The same column-sum method as the other units slides along the row: the 3-cell sums of the rows above, at and below, added three at a time, including the cell itself, so 3 means alive and 4 means unchanged. The new cells are shifted into a byte eight at a time. When a row is done the three slots rotate, and only one new row is unpacked. A generation takes about 2 seconds at the real clock speed: four times LIFE-1's cells in half the CPU time.</p>
 <h3>The ROM</h3>
-<p style="max-width:75ch">On reset the ROM seeds a random-number generator from the RAM's power-up contents, clears both display bitmaps, turns the display on and makes a soup: each byte is two random bytes ANDed, so one cell in four is alive. After each generation it copies the field into the hidden display bitmap, inverted if key 2 asked for it, draws the counter (a dark box with four 3 × 5 digits) on top, and swaps the bitmaps. The keys are polled once per row. Keys 0 and 2 stop the generation in progress and redraw straight away; key 1 starts a new soup.</p>
+<p style="max-width:75ch">On reset the ROM seeds a random-number generator from the RAM's power-up contents, clears both display bitmaps, turns the display on and makes a soup: each byte is two random bytes ANDed, so one cell in four is alive. After each generation it copies the field into the hidden display bitmap, inverted if key 2 asked for it, draws the counter (a dark box with four 3 × 5 digits) on top, and swaps the bitmaps. The keypad is polled once per row, and every 32 bytes while a soup is made, so no release is missed. Keys 0 and 2 stop the generation in progress and redraw straight away; key 1 starts a new soup.</p>
 <h3>Keys</h3>
 <table style="max-width:75ch"><tbody>
   <tr><td class="mono">0</td><td>Show or hide the counter (it keeps counting)</td></tr>
   <tr><td class="mono">1</td><td>New random soup, counter back to 0000</td></tr>
   <tr><td class="mono">2</td><td>Invert the picture: dark cells on a lit field. The black-and-white unit's stand-in for the background colour</td></tr>
-  <tr><td class="mono">R</td><td>Reset</td></tr>
+  <tr><td class="mono">3–F</td><td>Read and reserved</td></tr>
+  <tr><td class="mono">RESET</td><td>Reset</td></tr>
 </tbody></table>
 <h2 style="margin-top:40px">Schematic</h2>
 <div id="schem">
@@ -224,6 +224,7 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <li>Reset: the 1861's /RESET is a Schmitt-trigger input, so the power-on RC (R2, C3, D1 to discharge it at power-off) and the reset button go there, and its /CLEAR output resets the 1802.</li>
 <li>Clock: the data sheet's 1.76064 MHz crystal on the 1802's oscillator, with 10 MΩ and 22 pF. The data sheet also allows half of a 3.579545 MHz colour-burst crystal; any frequency it lists keeps the routine in step, because all the timing is counted in machine cycles.</li>
 <li>Memory: A11, latched by U3 on TPA, is the only decoding. The 2716's /CE takes A11 directly, and the 6264's active-high CE2 takes it too, with /CE1 grounded. An AT28C16 EEPROM is pin-compatible with the 2716 (pin 21 is its /WE, held high), for a version you can program without a UV eraser.</li>
+<li>Keypad: U9, an MM74C922, scans the 16 keys through J3 and debounces them. U10 inverts N2 for its output enable and its DA output for EF4. This is the ELF II's arrangement, so the same ROM runs on both.</li>
 <li>Logic levels: RN2 pulls the data bus up for the NMOS 2716's TTL-level highs, as on the other units. Everything else is CMOS.</li>
 <li>Video: VIDEO and /COMP SYNC each through 2.2 kΩ, with 1 kΩ to ground at the jack. These are the AVI ELF II's values, proven with this chip: the 1861's outputs are weak (0.5 mA guaranteed), so a stiffer network would only pull them down. Into a 75 Ω monitor the levels are low, roughly 0.3 V for white over 0.15 V black, which monitors lock to; they have not been measured here.</li>
 <li>Power: about 80 mA, mostly the NMOS 2716 (a CMOS 27C16 or AT28C16 draws far less). A 7805 from 7–12 V DC through J1.</li>
@@ -236,12 +237,12 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <p class="pending" id="nosch" hidden>The schematic and bill of materials are not in this build.</p>
 <div id="boardsec">
 <h2 style="margin-top:40px">The boards</h2>
-<p style="max-width:75ch">LIFE-0 comes as two boards from the same design. The period board is what a hobbyist of 1978 could have made: home-etch rules (0.8 mm tracks, big oval pads, nothing between IC pins), the data sheet's 1.76064 MHz crystal, a 2716 and a 6264. The modern board is the one to order today: board-house rules (0.25 mm tracks, 0.2 mm clearance, standard pads), smaller, and parts that are on sale now. The 1.76064 MHz crystal is a specialist part, so the modern board uses the clock of the AVI ELF II reproduction, which is known to start: a common 3.579545 MHz colour-burst crystal in a two-gate 74LS00 oscillator (each gate biased by 470 Ω, which needs LS inputs: an HC gate will not run this way), halved by a 74HC74. Its Q clocks the 1802 at 1.79 MHz, a frequency the 1861's data sheet also lists, and its /Q, the inverted clock, drives the 1861, so the 1802's XTAL pin is not loaded. An AT28C16 EEPROM replaces the 2716 (no UV eraser needed), an AS6C6264 the 6264, and power comes in on a 2.1 mm barrel jack. The ROM is the same: all its timing counts machine cycles, so it runs unchanged at either clock. For both, the layout and routing come from the netlist, Freerouting routes them, ground fills the spare copper on both sides, every pad is checked against the schematic's net, and KiCad's design-rule check passes with no errors.</p>
+<p style="max-width:75ch">LIFE-0 comes as two boards from the same design. The period board is what a hobbyist of 1978 could have made: home-etch rules (0.8 mm tracks, big oval pads, nothing between IC pins), the data sheet's 1.76064 MHz crystal, a 2716 and a 6264. The modern board is the one to order today: board-house rules (0.25 mm tracks, 0.2 mm clearance, standard pads), smaller, and parts that are on sale now. The 1.76064 MHz crystal is a specialist part, so the modern board makes its clock from a common 3.579545 MHz colour-burst crystal, halved. The oscillator is the textbook Pierce circuit of dmadole's 1802/Mini Pixie card: one unbuffered CMOS inverter (a 74HCU04: it must be the unbuffered U part), 1 MΩ bias and two 18 pF capacitors. A 74HC74 halves it to 1.79 MHz, a frequency the 1861's data sheet also lists. Q clocks the 1802 and /Q, the inverted clock, the 1861, as on the AVI ELF II reproduction, so the 1802's XTAL pin is not loaded. Everything in the clock path is CMOS, so the 1802 gets full CMOS levels: the ELF II's two-gate 74LS00 oscillator, which only works with LS parts and needs an HC divider after it, is avoided. The same 74HCU04 also provides the keypad's two inversions. An AT28C16 EEPROM replaces the 2716 (no UV eraser needed), an AS6C6264 the 6264, and power comes in on a 2.1 mm barrel jack. The ROM is the same: all its timing counts machine cycles, so it runs unchanged at either clock. For both, the layout and routing come from the netlist, Freerouting routes them, ground fills the spare copper on both sides, every pad is checked against the schematic's net, and KiCad's design-rule check passes with no errors.</p>
 <div id="boards"></div>
 <h3>Modern board: bill of materials</h3>
 <div class="bomtools"><button class="copy" id="cpybom2">Copy modern BOM as CSV</button></div>
 <div class="scroll"><table id="bom2"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
-<p class="note" style="max-width:75ch">Connections at the right edge: power in (J1) and composite video out (J2, RCA). The keys, reset button and Q LED sit along the front edge. The images are KiCad's own 3D renders. Designed from data sheets, not yet built.</p>
+<p class="note" style="max-width:75ch">Connections at the right edge: power in (J1) and composite video out (J2, RCA). The keypad connector, reset button and Q LED sit along the front edge. The images are KiCad's own 3D renders. Designed from data sheets, not yet built.</p>
 </div>
 <details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
 <p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts; the 1861's NTSC line and field timing, interrupt, EFX and DMA from its data sheet, with every sync-rule break counted; keys and Q as described above.</p>
@@ -264,23 +265,25 @@ const BL=14,BT=56,W=VW+BL+14,H=VH+BT+56,N=W*H;
 const V=0x780;                                    // VARS, as a RAM offset
 const LIT=[236,242,230],DARK=[6,8,7];
 
-// ---- keys: 0-2 on EF2-EF4, and reset
-const KEYS=[[0,'counter'],[1,'new soup'],[2,'invert'],['R','reset']];
-$('keys').innerHTML=KEYS.map(([k,l])=>`<button class="key ${k==='R'?'rst':'fn'}" data-k="${k}" aria-label="${k==='R'?'Reset':'Key '+k+': '+l}">${k}<small>${l}</small></button>`).join('');
-const downAt={};
-function keyDown(k){if(k==='R'){m.reset();prevGen=-1;return;}downAt[k]=performance.now();m.keys|=1<<k;
-  document.querySelector(`.key[data-k="${k}"]`)?.classList.add('down');}
-function keyUp(k){if(k==='R')return;const wait=Math.max(0,90-(performance.now()-(downAt[k]||0)));   // a real press lasts
-  setTimeout(()=>{m.keys&=~(1<<k);document.querySelector(`.key[data-k="${k}"]`)?.classList.remove('down');},wait);}
+// ---- keypad (74C922 on INP 4, key held on EF4, as on the ELF II) and reset
+const LAY=[1,2,3,12,4,5,6,13,7,8,9,14,10,0,11,15];
+const LBL={0:'counter',1:'new soup',2:'invert'};
+$('keys').innerHTML=LAY.map(k=>`<button class="key${LBL[k]?' fn':''}" data-k="${k}" aria-label="Key ${k.toString(16).toUpperCase()}${LBL[k]?': '+LBL[k]:''}">${k.toString(16).toUpperCase()}${LBL[k]?`<small>${LBL[k]}</small>`:''}</button>`).join('')
+  +`<button class="key rst" data-k="R" aria-label="Reset" style="grid-column:1/-1;min-height:36px">RESET</button>`;
+let held=-1,downAt=0,relT=0;
+function keyDown(k){if(k==='R'){m.reset();prevGen=-1;return;}clearTimeout(relT);const busy=m.key>=0;held=k;downAt=performance.now();
+  if(busy){m.key=-1;setTimeout(()=>{if(held===k)m.key=k;},60);}else m.key=k;
+  document.querySelectorAll('.key').forEach(b=>b.classList.toggle('down',b.dataset.k==String(k)));}
+function keyUp(){const wait=Math.max(0,90-(performance.now()-downAt));   // the 74C922 needs a real press
+  relT=setTimeout(()=>{held=-1;m.key=-1;document.querySelectorAll('.key.down').forEach(b=>b.classList.remove('down'));},wait);}
 const kOf=b=>b.dataset.k==='R'?'R':+b.dataset.k;
 $('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);keyDown(kOf(b));});
-$('keys').addEventListener('pointerup',e=>{const b=e.target.closest('.key');if(b)keyUp(kOf(b));});
-$('keys').addEventListener('pointercancel',e=>{const b=e.target.closest('.key');if(b)keyUp(kOf(b));});
+$('keys').addEventListener('pointerup',keyUp);$('keys').addEventListener('pointercancel',keyUp);
 $('keys').addEventListener('keydown',e=>{const b=e.target.closest('.key');if((e.key==='Enter'||e.key===' ')&&b&&!e.repeat){e.preventDefault();keyDown(kOf(b));}});
-$('keys').addEventListener('keyup',e=>{const b=e.target.closest('.key');if((e.key==='Enter'||e.key===' ')&&b)keyUp(kOf(b));});
+$('keys').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')keyUp();});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,textarea,.key'))return;
-  if(/^[012]$/.test(e.key)){keyDown(+e.key);e.preventDefault();}else if(/^[rR]$/.test(e.key)){keyDown('R');e.preventDefault();}});
-addEventListener('keyup',e=>{if(/^[012]$/.test(e.key))keyUp(+e.key);});
+  if(/^[0-9a-fA-F]$/.test(e.key)){keyDown(parseInt(e.key,16));e.preventDefault();}else if(/^[rR]$/.test(e.key)){keyDown('R');e.preventDefault();}});
+addEventListener('keyup',e=>{if(/^[0-9a-fA-F]$/.test(e.key))keyUp();});
 
 // ---- speed, power, CRT
 let speed=1,crtOn=true,pwr=0,on=true;
@@ -404,7 +407,7 @@ function stats(now){
   const r=m.r,pc=r[m.p];
   let h='';for(let i=0;i<16;i++)h+=`<div class="${i===m.p?'hl':''}"><b>R${hx(i,1)}</b>${hx(r[i],4)}</div>`;
   h+=`<div><b>D</b>${hx(m.d,2)}</div><div><b>DF</b>${m.df}</div><div><b>P</b>${hx(m.p,1)}</div><div><b>X</b>${hx(m.x,1)}</div>`;
-  h+=`<div><b>EF1</b>${m.ef(1)?1:0}</div><div><b>KEYS</b>${m.keys}</div><div><b>Q</b>${m.q}</div><div><b>IE</b>${m.ie}</div>`;
+  h+=`<div><b>EF1</b>${m.ef(1)?1:0}</div><div><b>EF4</b>${m.key>=0?1:0}</div><div><b>Q</b>${m.q}</div><div><b>IE</b>${m.ie}</div>`;
   $('regs').innerHTML=h;$('where').textContent='· in '+(where(pc&0xFFF)||'?');
   const ln=(m.fc/LIFE0.LINE)|0,zone=!m.disp?'display off':ln>=LIFE0.DS&&ln<LIFE0.DS+LIFE0.DL?'picture':'free';
   $('vregs').innerHTML=`<div><b>DISP</b>${m.disp?'on':'off'}</div><div><b>LINE</b>${String(ln).padStart(3,'0')}</div><div><b>EFX</b>${m.ef(1)?'low':'high'}</div><div><b>NOW</b>${zone}</div>`;
@@ -483,14 +486,14 @@ if(MBOM){
   const csv2=['Qty,Reference,Part,Description',...ORD.flatMap(c=>MBOM.filter(r=>CAT2(r.refs)===c)).map(r=>[r.qty,r.refs,r.part,r.desc].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
   $('cpybom2').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv2);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
 }
-$('diag').innerHTML=`<svg viewBox="0 0 900 250" role="img" aria-label="Block diagram: the 1802 with ROM, RAM and address latch on its bus; the CDP1861 takes DMA bytes from the bus and sends composite video to the monitor; three keys on EF2-EF4">
+$('diag').innerHTML=`<svg viewBox="0 0 900 250" role="img" aria-label="Block diagram: the 1802 with ROM, RAM and address latch on its bus; the CDP1861 takes DMA bytes from the bus and sends composite video to the monitor; a 74C922 hex keypad on INP 4 and EF4">
 <style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--acc);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--acc);stroke-width:2;fill:none}</style>
 <line class="ln" x1="40" y1="125" x2="560" y2="125"/><text class="s" x="330" y="117">address + data bus</text>
 <rect class="bx" x="40" y="20" width="130" height="70" rx="8"/><text class="t" x="56" y="50">CDP1802</text><text class="s" x="56" y="72">CPU, 1.76 MHz</text>
 <rect class="bx" x="190" y="20" width="110" height="70" rx="8"/><text class="t" x="206" y="50">2716 ROM</text><text class="s" x="206" y="72">A11 low</text>
 <rect class="bx" x="320" y="20" width="110" height="70" rx="8"/><text class="t" x="336" y="50">6264 RAM</text><text class="s" x="336" y="72">A11 high</text>
 <rect class="bx" x="450" y="20" width="110" height="70" rx="8"/><text class="t" x="466" y="50">74HC373</text><text class="s" x="466" y="72">A8–A11</text>
-<rect class="bx" x="40" y="165" width="130" height="70" rx="8"/><text class="t" x="56" y="195">3 keys</text><text class="s" x="56" y="217">EF2–EF4</text>
+<rect class="bx" x="40" y="165" width="130" height="70" rx="8"/><text class="t" x="56" y="195">MM74C922</text><text class="s" x="56" y="217">keypad, INP 4, EF4</text>
 <rect class="ac" x="330" y="165" width="170" height="70" rx="8"/><text class="t" x="346" y="195">CDP1861</text><text class="s" x="346" y="217">DMA, INT, EFX</text>
 <rect class="bx" x="700" y="160" width="170" height="80" rx="14"/><text class="t" x="720" y="195">B&amp;W monitor</text><text class="s" x="720" y="217">composite video</text>
 <path class="ln" d="M105 90V125M245 90V125M375 90V125M505 90V125M105 165V140H105M415 125V165"/>

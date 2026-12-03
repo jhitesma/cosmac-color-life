@@ -73,8 +73,8 @@ const q0 = m.q; { const g = gen(); runUntil(() => gen() !== g); } check(m.q !== 
 // 3. the picture
 settle(); checkPicture('display matches the field, counter box on top', digitsNow());
 
-// 4. keys: key k held = EF(k+2) low
-function press(k) { m.keys = 1 << k; m.run(L.FRAME * 8); m.keys = 0; m.run(L.FRAME * 2); }
+// 4. keypad: a key held = EF4 low, its code on INP 4 (as on the ELF II)
+function press(k) { m.key = k; m.run(L.FRAME * 8); m.key = -1; m.run(L.FRAME * 12); }   // 200 ms apart, as a hand would
 press(2); check(m.ram[V + 5] === 0xFF, 'key 2 inverts');
 settle(); checkPicture('inverted picture on screen at once', digitsNow());
 press(2); press(0); check(m.ram[V + 4] === 0, 'key 0 hides the counter');
@@ -83,10 +83,9 @@ const g1 = gen(); runUntil(() => gen() !== g1); check(gen() === (g1 + 1) % 10000
 press(1); runUntil(atCompute); check(gen() === 0, 'key 1 makes a new soup, counter back to 0000');
 press(0); settle(); check(m.ram[V + 4] === 1, 'key 0 shows the counter again');
 checkPicture('counter back over the new soup', digitsNow());
-{ const show = m.ram[V + 4], inv = m.ram[V + 5];
-  m.keys = 7; m.run(L.FRAME * 8); m.keys = 0; runUntil(atCompute);
-  check(gen() === 0 && m.ram[V + 4] !== show && m.ram[V + 5] !== inv, 'all three keys at once: new soup, counter and inversion toggled');
-  press(0); press(2); }
+{ const show = m.ram[V + 4], inv = m.ram[V + 5], g = gen();
+  press(3); press(15); runUntil(() => gen() !== g);
+  check(m.ram[V + 4] === show && m.ram[V + 5] === inv && m.ram[V + 3] === 0, 'keys 3 and F are read and ignored'); }
 
 // 5. counter rolls over 9999 -> 0000
 runUntil(atCompute); m.ram.set([9, 9, 9, 9], V + 6); runUntil(() => m.p === 3 && m.r[3] === syms.COPY);

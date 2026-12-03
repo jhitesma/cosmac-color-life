@@ -1,5 +1,5 @@
 // LIFE-0 machine: CDP1802 CPU, CDP1861 video display controller ("Pixie", NTSC, 262 lines,
-// black and white), three keys on EF2-EF4, Q LED. After RCA's CDP1861C data sheet.
+// black and white), hex keypad (74C922 on INP 4, key held on EF4, as on the ELF II), Q LED. After RCA's CDP1861C data sheet.
 // Cycle counting is in machine cycles (8 clocks). Every instruction is 2 cycles,
 // long branches/skips and NOP are 3; each DMA byte and the interrupt cycle is 1.
 // The 1861 is locked to the CPU: 14 machine cycles a line, 8 of them DMA in the 128
@@ -18,7 +18,7 @@ const LIFE0 = (() => {
       this.ram = new Uint8Array(2048);           // 6264 with CE2 = A11: 2 KB used, 0800-0FFF (repeats)
       this.r = new Uint16Array(16);
       this.frame = new Uint8Array(64 * DL);      // 1 = lit dot, 0 = dark, per display line
-      this.keys = 0;                             // bit k set: key k held (keys 0-2 on EF2-EF4)
+      this.key = -1;                             // key held on the pad, -1 none
       this.total = 0; this.instr = 0;
       this.powered = false;
       this.onFrame = null;
@@ -50,12 +50,16 @@ const LIFE0 = (() => {
       else if (n & 1) this.disp = true;
       else if (n & 2) this.disp = false;
     }
-    inp(n) { this.io(n); return 0xFF; }                  // nothing drives the bus on input
+    inp(n) {
+      this.io(n);
+      if (n === 4) return this.key >= 0 ? 0xF0 | this.key : 0xFF;   // keypad: N2 enables the 74C922
+      return 0xFF;                                       // nothing else drives the bus on input
+    }
     out(n) { this.io(n); }
     ef(n) {
       const line = (this.fc / LINE) | 0;
       if (n === 1) return this.disp && ((line >= DS - 4 && line < DS) || (line >= DS + DL - 4 && line < DS + DL));  // EFX
-      if (n >= 2) return ((this.keys >> (n - 2)) & 1) === 1;                     // key 0, 1, 2
+      if (n === 4) return this.key >= 0;                                         // key held (74C922 DA)
       return false;
     }
     tick(c) {
