@@ -370,6 +370,41 @@ conformance tests, RP2350 firmware (Pico SDK and ARM toolchain into the dev
 container), schematic and PCB. Sprites, sound and keyboard input are
 reserved for v0.2. The user may have FPGA boards on hand (not yet identified).
 
+### Q-23 · LIFE-4: a modern unit on the COSMAC VDP
+**Decided 2026-12-03 (user):** a fifth unit, LIFE-4, built around the COSMAC
+VDP and on its own branch (`life-4-vdp`), to be dropped if the card proves
+not viable. No period rules: modern parts and every trick, still an 1802,
+overclocked (Harris CDP1802ACE; retrotechnology.com's speed tests show 10 MHz
+at 4.3-5 V and 12 MHz on some parts at a full 5.0 V). Choices: the 1802's
+clock comes from the card's CLKOUT, switchable at run time (key 6:
+1.8/3.2/5/8/10/12 MHz); the field is switchable at run time (key 5:
+320 × 232 or 160 × 116); hardware is a host board with the real card on J1,
+not a copy of the card.
+**Progress 2026-12-03:** ROM, emulator, tests and page done
+(`variants/cosmac-vdp/`). The emulator runs the card's reference model,
+vendored unmodified. All tests pass: Life against the reference, every
+cell's age on screen, whole frames, 260 generations (every birth slot
+reused), keys. Speed at 12 MHz: about 1.5 s per generation at 320 × 232 once
+the soup settles (2.7 s for the dense first ones), 0.4 s at 160 × 116.
+**Open, for the cosmac-vdp repo (not changed from here):**
+- SPEC v0.2 has CLKOUT (J1 pin 20, "optional, off by default") but no
+  register to set it. LIFE-4 assumes register 0x0F CLKOUT, frequency in
+  100 kHz units, **running at 3.2 MHz from power-on** (the host has no other
+  clock), kept through CTRL.RESET and /CLEAR, changed without runt pulses
+  (the 1802 is static, so a stretched pulse is harmless).
+- SPEC §3.2 promises back-to-back accesses only up to a 6.4 MHz 1802.
+  LIFE-4 at 12 MHz needs one every 1.33 µs (two machine cycles), and INP
+  data valid well before TPB, about 500 ns after N at 12 MHz.
+**Open, LIFE-4 hardware (after the card works):** host board: 1802ACE,
+70 ns flash ROM, 55 ns SRAM, 74C922 keypad, J1. Reset must hold the 1802
+until CLKOUT runs (the card's firmware takes some milliseconds to boot):
+consider a reset from the card, or a longer RC. Decide whether a crystal
+oscillator fallback (jumper) is worth having.
+**Open, speed:** the 1802's time splits roughly 1/3 drawing changes, 2/3
+Life. The next large gain would be skipping bytes whose neighbourhood did
+not change in the last generation (ash and still lifes); the rolling sums
+still have to be built for them.
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

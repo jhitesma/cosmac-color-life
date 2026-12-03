@@ -57,7 +57,9 @@ BUFB    = 0xA700
 HCP     = 0xD0          ; 3-sum cache pages D0, D1, D2
 MCP     = 0xD3          ; 2-sum cache pages D3, D4
 OLDT    = 0xD600
-BLKP    = 0xD700        ; 10 lo mid hi 15 val : write one pixel (pointer 0)
+BLKP    = 0xD700        ; 10 lo mid hi 15 : pointer 0 to a pixel, select VDATA0
+BLKQ    = 0xD7E8        ; 10 lo 15 : the low byte only
+ZT      = 0xD7F0        ; 00 stamp : a pixel's new value, by its new bit
 BLKS    = 0xD708        ; 18 lo mid hi 1D 01 15 : re-stamp (pointer 1), reselect VDATA0
 BLKT    = 0xD710        ; 18 lo 80 03 1D : text at 0x0380lo (pointer 1, step 2)
 BLKC    = 0xD718        ; 20 idx : palette index
@@ -129,9 +131,11 @@ RESET:  LDI HIGH(START)
 ;  Writes the changed cells of one byte to the page being drawn.
 ;  R7.lo = changed bits d, R7.hi = the new byte, R9.lo = byte count
 ;  (WB .. 1; byte index b - 1 = WB - count), V_RB = VRAM row address.
-;  A born cell gets V_STAMP, a dead one 0.  Each pixel: select ADDR0,
-;  three address bytes, select VDATA0, the value: six OUTs from BLKP.
-;  Uses R0, R5, R6.hi, R9.hi, R7; keeps R6.lo and R9.lo.
+;  A born cell gets the stamp, a dead one 0 (both from ZT).  The first
+;  change sends the whole address, a later one in the same byte only its
+;  low byte, and one right after a change just the value: pointer 0 has
+;  stepped there already.  Uses R0, R5, R6.hi, R9.hi, R7; keeps R6.lo
+;  and R9.lo.
 ; =====================================================================
         .page
 RENDX:  SEX R2
@@ -168,266 +172,560 @@ RENDER: LDI LOW(VARS+V_WB)
         LDI 0
         ADC
         STR R0                  ; hi
-        LDI LOW(VARS+V_STAMP)
-        PLO R5
-        LDN R5
-        PHI R9                  ; stamp
-        LDI LOW(BLKP+6)
-        PLO R0
         SEX R0
-; pixel 0 (bit 7)
-        GLO R7
+; One block per pixel and state: RF (nothing addressed yet: all three
+; address bytes), RA (mid and hi set: the low byte only), RC (pointer 0
+; is already at this pixel: just the value).  Stops at the last change.
+RF0:    GLO R7
         SHL
         PLO R7
-        BNF U0
-        DEC R0
-        GHI R7
-        SHL
-        PHI R7
-        LDI 0
-        BNF Z0
-        GHI R9
-Z0:     STR R0
-        DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        LBNF RFU0
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N0
-U0:     GHI R7
-        SHL
-        PHI R7
-N0:
-; pixel 1
-        GLO R7
-        SHL
-        PLO R7
-        BNF U1
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z1
-        GHI R9
-Z1:     STR R0
-        DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC1
+RFU0:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF1
+RF1:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU1
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 1
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N1
-U1:     GHI R7
-        SHL
-        PHI R7
-N1:
-; pixel 2
-        GLO R7
-        SHL
-        PLO R7
-        BNF U2
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z2
-        GHI R9
-Z2:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC2
+RFU1:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF2
+RA1:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU1
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 1
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC2
+RAU1:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA2
+RC1:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU1
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC2
+RCU1:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA2
+RF2:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU2
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 2
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N2
-U2:     GHI R7
-        SHL
-        PHI R7
-N2:
-; pixel 3
-        GLO R7
-        SHL
-        PLO R7
-        BNF U3
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z3
-        GHI R9
-Z3:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC3
+RFU2:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF3
+RA2:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU2
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 2
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC3
+RAU2:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA3
+RC2:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU2
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC3
+RCU2:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA3
+RF3:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU3
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 3
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N3
-U3:     GHI R7
-        SHL
-        PHI R7
-N3:     LBR R4P
-        .page
-R4P:
-; pixel 4
-        GLO R7
-        SHL
-        PLO R7
-        BNF U4
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z4
-        GHI R9
-Z4:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC4
+RFU3:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF4
+RA3:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU3
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 3
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC4
+RAU3:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA4
+RC3:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU3
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC4
+RCU3:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA4
+RF4:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU4
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 4
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N4
-U4:     GHI R7
-        SHL
-        PHI R7
-N4:
-; pixel 5
-        GLO R7
-        SHL
-        PLO R7
-        BNF U5
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z5
-        GHI R9
-Z5:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC5
+RFU4:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF5
+RA4:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU4
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 4
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC5
+RAU4:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA5
+RC4:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU4
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC5
+RCU4:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA5
+RF5:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU5
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 5
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N5
-U5:     GHI R7
-        SHL
-        PHI R7
-N5:
-; pixel 6
-        GLO R7
-        SHL
-        PLO R7
-        BNF U6
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z6
-        GHI R9
-Z6:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC6
+RFU5:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF6
+RA5:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU5
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 5
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC6
+RAU5:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA6
+RC5:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU5
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC6
+RCU5:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA6
+RF6:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU6
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 6
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
-        OUT 2
-        BR N6
-U6:     GHI R7
-        SHL
-        PHI R7
-N6:
-; pixel 7
-        GLO R7
-        SHL
-        PLO R7
-        BNF N7
-        DEC R0
+        OUT 3                   ; VDATA0
         GHI R7
         SHL
         PHI R7
-        LDI 0
-        BNF Z7
-        GHI R9
-Z7:     STR R0
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC7
+RFU6:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RF7
+RA6:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU6
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 6
+        STR R0
         DEC R0
-        DEC R0
-        DEC R0
-        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC7
+RAU6:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA7
+RC6:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU6
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        GLO R7
+        LBZ RENDX
+        LBR RC7
+RCU6:   LBZ RENDX
+        GHI R7
+        SHL
+        PHI R7
+        LBR RA7
+RF7:    GLO R7
+        SHL
+        PLO R7
+        LBNF RFU7
+        LDI LOW(BLKP+1)
+        PLO R0
         GHI R6
         ORI 7
         STR R0
         DEC R0
-        OUT 3
+        OUT 3                   ; ADDR0 = the pixel
         OUT 2
         OUT 2
         OUT 2
-        OUT 3
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
         OUT 2
-N7:     LBR RENDX
+        LBR RENDX
+RFU7:   LBR RENDX
+RA7:    GLO R7
+        SHL
+        PLO R7
+        LBNF RAU7
+        LDI LOW(BLKQ+1)
+        PLO R0
+        GHI R6
+        ORI 7
+        STR R0
+        DEC R0
+        OUT 3                   ; ADDR0 low byte only
+        OUT 2
+        OUT 3                   ; VDATA0
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        LBR RENDX
+RAU7:   LBR RENDX
+RC7:    GLO R7
+        SHL
+        PLO R7
+        LBNF RCU7
+        GHI R7
+        SHL
+        PHI R7
+        LDI LOW(ZT)
+        ADCI 0                  ; 0 (death) or the stamp (birth)
+        PLO R0
+        OUT 2
+        LBR RENDX
+RCU7:   LBR RENDX
 
 ; =====================================================================
 ;  COMPUTE inner loop: one byte (8 cells) of output row y.
@@ -436,9 +734,10 @@ N7:     LBR RENDX
 ;    m0 = L ^ R,  m1 = L & R           (2-sum, used when y+1 is "y")
 ;    h0 = m0 ^ C, h1 = m1 | (C & m0)   (3-sum, used as row above/below)
 ;  Then the count n of the 8 neighbours = 3-sum(y-1) + 2-sum(y)
-;  + 3-sum(y+1):  s0 = a0^m0^c0, k0 = carry;  column 1 holds a1 m1 c1 k0,
-;  n1 = their parity, hi = at least two of them (n >= 4).
-;    next = (s0 | alive) & n1 & ~hi       (n = 3, or n = 2 and alive)
+;  + 3-sum(y+1):  s0 = a0^m0^c0, k0 = carry;  column 1 holds a1 m1 c1 k0.
+;  With x = a1^m1, y = c1^k0, p = a1&m1, q = c1&k0, exactly one of the
+;  four is set (n = 2 or 3) when (x ^ y) & ~(p | q):
+;    next = (s0 | alive) & (x ^ y) & ~(p | q)   (n = 3, or n = 2 and alive)
 ;  A byte whose three rows of sums are all 0 stays empty: skipped.
 ; =====================================================================
         .page
@@ -553,21 +852,15 @@ FULL:   LDA RA                  ; a0
         AND                     ; p = a1 & m1
         STR R2
         GHI R9
-        OR
-        STR R2                  ; S1 = p | q
-        INC R2
-        GHI R0
-        AND                     ; x & y
-        DEC R2
-        OR                      ; hi
+        OR                      ; p | q
         XRI 0xFF
-        STR R2                  ; S1 = ~hi
+        STR R2                  ; S1 = ~(p | q)
         INC R2
         GHI R0
         XOR                     ; n1 = x ^ y
         DEC R2
         AND
-        STR R2                  ; S1 = n1 & ~hi
+        STR R2                  ; S1 = n1 & ~hi = (x ^ y) & ~(p | q)
         GHI R6
         SEX R8
         OR                      ; s0 | alive
@@ -819,6 +1112,18 @@ IB:     LDA RA
         DEC R9
         GLO R9
         BNZ IB
+        LDI LOW(BLKQ)           ; BLKQ = 10 lo 15, ZT = 00 stamp
+        PLO RB
+        LDI 0x10
+        STR RB
+        INC RB
+        INC RB
+        LDI 0x15
+        STR RB
+        LDI LOW(ZT)
+        PLO RB
+        LDI 0
+        STR RB
 ; the card: reset, layers, palette
         LDI HIGH(VINIT)
         PHI R7
@@ -947,6 +1252,12 @@ SM:     LDA RA
         PLO R5
         LDI 2
         STR R5
+        LDI HIGH(ZT)
+        PHI RA
+        LDI LOW(ZT+1)
+        PLO RA
+        LDI 2
+        STR RA
         LDI LOW(VARS+V_TGT)
         PLO R5
         LDI 0
@@ -1212,6 +1523,13 @@ LOOP:   LDI HIGH(BLTIDL)        ; the page copy must be done
         LDI 2 ^ 240
 ST1:    XRI 240
         STR R5
+        PLO R7                  ; and in ZT, for RENDER
+        LDI HIGH(ZT)
+        PHI RA
+        LDI LOW(ZT+1)
+        PLO RA
+        GLO R7
+        STR RA
         PLO RA                  ; its old cells were all re-stamped:
         LDI HIGH(OLDT)          ; the slot is new again
         PHI RA

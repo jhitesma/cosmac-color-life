@@ -16,7 +16,7 @@ catch (_) {
 
 const DIST = path.join(__dirname, '..', 'dist');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build', 'shots'));
-const PAGES = [['index', '/'], ['cdp1861', '/cdp1861/'], ['cdp1864', '/cdp1864/'], ['cdp1869-vis', '/cdp1869-vis/'], ['tms9918', '/tms9918/']];
+const PAGES = [['index', '/'], ['cdp1861', '/cdp1861/'], ['cdp1864', '/cdp1864/'], ['cdp1869-vis', '/cdp1869-vis/'], ['tms9918', '/tms9918/'], ['cosmac-vdp', '/cosmac-vdp/']];
 const SIZES = [['desktop', 1280, 900], ['phone', 390, 844]];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 

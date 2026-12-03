@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE-4 Colour Life Unit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the same engineers, forty years on, allowed every modern trick: exact, a little giddy.
+   IDEA: an 1802 that never existed in period, pushed to its limit and plugged into a flat panel; the page is the unit plus its service manual.
+   PICTURE: the DVI picture straight from the COSMAC VDP reference model, 640 x 480, on a slim monitor; keypad on an anodised side panel.
+   COLOUR and TYPE: near-black anodised aluminium, cyan accent (LIFE-1 walnut/red, LIFE-3 graphite/amber); Archivo + Share Tech Mono.
+   LAYOUT: unit first, service panel (speed, clock, registers, the live palette, profile) next, then the manual and ROM listing. */
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#0f1113);--ink:light-dark(#16191c,#e8ebee);--muted:light-dark(#5a6066,#9aa3ab);--line:light-dark(#cfd4d9,#262a2e);--card:light-dark(#f7f8f9,#171a1d);--cab:#26292d;--cab2:#121416;--acc:#19b8d6;--acc2:light-dark(#0b7f96,#4fd3ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:72ch}
+.mono{font-family:'Share Tech Mono',monospace}
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,290px);gap:clamp(12px,2vw,22px);background:linear-gradient(160deg,var(--cab),var(--cab2));border-radius:18px;padding:clamp(12px,2vw,22px);box-shadow:0 24px 50px -22px #000b,inset 0 1px 0 #ffffff1f}
+.bezel{background:#08090a;border-radius:8px;padding:clamp(6px,1vw,12px);box-shadow:inset 0 0 0 1px #2c3034}
+.screen{position:relative;aspect-ratio:4/3;background:#000;overflow:hidden;border-radius:2px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.panel{background:linear-gradient(180deg,#2e3237,#1c1f22);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;color:#dfe4e8;box-shadow:inset 0 1px 0 #ffffff1a}
+.plate{font:900 22px/1 Archivo,sans-serif;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff22;padding-bottom:10px}
+.plate small{font:500 12px Archivo,sans-serif;color:#9aa3ab}
+.pwr{display:flex;align-items:center;gap:12px}
+.rocker{width:54px;height:30px;border-radius:15px;border:0;background:#0c0d0f;position:relative;cursor:pointer;box-shadow:inset 0 2px 4px #000a}
+.rocker::before{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#555b61;transition:transform .12s}
+.rocker[aria-pressed=true]::before{transform:translateX(24px);background:var(--acc)}
+.rocker:focus-visible,.key:focus-visible,.seg button:focus-visible{outline:3px solid #2f7fff;outline-offset:2px}
+.led{width:9px;height:9px;border-radius:50%;background:#123}
+.led.on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.qled{background:#2a1414}.qled.on{background:#ff4a3a;box-shadow:0 0 8px #ff4a3a}
+.pwr span{font-size:13px;color:#aab2b9}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.key{min-height:48px;border:0;border-radius:8px;font:700 19px Archivo,sans-serif;background:linear-gradient(#3b4046,#2a2e33);color:#e9edf0;box-shadow:0 3px 0 #0b0c0e,0 5px 10px #0006;cursor:pointer;position:relative;touch-action:none;transition:transform .05s,box-shadow .05s}
+.key small{position:absolute;left:0;right:0;bottom:3px;font:500 9.5px Archivo,sans-serif;color:#7fdcee;line-height:1}
+.key.fn{background:linear-gradient(#24a9c4,#127e94);color:#fff}.key.fn small{color:#d8f6fc}
+.key.down{transform:translateY(2px);box-shadow:0 1px 0 #0b0c0e,0 2px 4px #0006}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px #0006}
+.svc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(14px,2.5vw,28px);margin-top:clamp(18px,3vw,30px)}
+.svc .wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(14px,2.5vw,28px);align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font:14px 'Share Tech Mono',monospace}
+.stats span:nth-child(odd){color:var(--muted)}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;font:14px 'Share Tech Mono',monospace}
+.regs b{font-weight:400;color:var(--muted);margin-right:6px}
+.regs.v{grid-template-columns:repeat(2,minmax(0,1fr))}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.palv{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.palv canvas{width:256px;max-width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;font-size:14px;align-items:center}
+.bars i{display:block;height:12px;border-radius:3px;background:var(--acc)}
+.bars span:last-child{font-family:'Share Tech Mono',monospace}
+.manual{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.mono,td:first-child{white-space:nowrap}
+.manual p{max-width:75ch}
+.manual a{color:var(--acc2)}
+details{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px}
+pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mono',monospace;max-height:70vh}
+.copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
+.pending{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);max-width:80ch}
+.dn{max-width:80ch;padding-left:20px}.dn li{margin:6px 0}
+@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.svc .wide,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.key,.rocker::before{transition:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>LIFE-4: 74,240 cells of colour Life on an overclocked 1802</h1>
+<p class="sub">The fifth unit drops the period rules. Its CDP1802ACE is clocked by the video card at up to 12 MHz, and the card is the COSMAC VDP, a modern design: 640 × 480 DVI, a 256-colour palette, two layers, double buffering and a blitter, all reached through two I/O ports. The ROM uses every trick available today: bit-sliced Life, cell ages kept in the palette, and only births and deaths sent to video memory. Everything below runs the real 1802 machine code on the VDP's own reference model.</p>
+
+<section class="cab" aria-label="LIFE-4 unit">
+  <div class="bezel"><div class="screen"><canvas id="cv" width="640" height="480" aria-label="LIFE-4 display, 640 by 480"></canvas></div></div>
+  <div class="panel">
+    <div class="plate">LIFE-4 <small>1802ACE · COSMAC VDP</small></div>
+    <div class="pwr"><button class="rocker" id="pwr" aria-pressed="true" aria-label="Power"></button><div class="led on" id="led"></div><span>Power</span><div class="led qled" id="qled" title="Q: toggles every generation"></div><span>Q</span></div>
+    <div class="keys" id="keys"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+<section class="svc" aria-label="Service panel">
+  <div class="box">
+    <h3>Service panel</h3>
+    <div class="seg" id="speed" role="group" aria-label="Emulation speed">
+      <button data-s="1" aria-pressed="true">Real time</button><button data-s="0" aria-pressed="false">As fast as possible</button>
+    </div>
+    <div class="stats">
+      <span>Generation</span><span id="sGen">—</span>
+      <span>Rate</span><span id="sRate">—</span>
+      <span>1802 clock</span><span id="sClk">—</span>
+      <span>Field</span><span id="sGrid">—</span>
+      <span>Live cells</span><span id="sPop">—</span>
+      <span>Machine cycles/s</span><span id="sIps">—</span>
+      <span>Ages</span><span id="sMode">—</span>
+    </div>
+    <p class="note">Keys work from the keyboard too: 0–9 and A–F. Key 6 steps the 1802's clock: 1.8, 3.2, 5.0, 8.0, 10.0 and 12.0 MHz. Key 5 swaps the field between 320 × 232 and 160 × 116.</p>
+  </div>
+  <div class="box">
+    <h3>CDP1802 registers <span class="mono" id="where" style="font-weight:400;color:var(--muted)"></span></h3>
+    <div class="regs" id="regs"></div>
+    <h3 style="margin-top:18px">COSMAC VDP</h3>
+    <div class="regs v" id="vregs"></div>
+  </div>
+  <div class="wide">
+    <div class="box">
+      <h3>The palette, live</h3>
+      <div class="palv">
+        <canvas id="pal" width="256" height="256" aria-label="The VDP's 256 palette entries, 16 to a row"></canvas>
+        <div style="flex:1;min-width:200px">
+          <p class="note" style="margin-top:0">All 256 entries, 16 to a row. Entry 0 is the background, 1 is "old" (white), 240–243 colour the status bar. Entries 2–239 are birth slots: every live pixel holds the slot of the generation its cell was born in. Each generation the 1802 moves on one slot and repaints only the 16 newest, so the colours walk through the palette while the pixels in video memory stay put. The ring marks this generation's slot: <span class="mono" id="slot">—</span>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Where the time goes</h3>
+      <div class="bars" id="prof"></div>
+      <p class="note">Share of the 1802's machine cycles over the last few seconds, by ROM routine.</p>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<section class="band manual"><div class="wrap">
+<h2>Hardware manual</h2>
+<p class="sub">LIFE-4 is a small 1802 board, with ROM, RAM, a keypad and no clock of its own. The COSMAC VDP card plugs into its 20-pin J1 header. The card supplies the picture, a 256 KB video memory, a palette, two layers, a blitter, and the 1802's clock.</p>
+<p class="pending">Status: software only. The COSMAC VDP is a separate project (<a href="https://github.com/jhitesma/cosmac-vdp">jhitesma/cosmac-vdp</a>) and has not run on hardware yet. LIFE-4's host board is not drawn yet either: it waits until the card works. This page runs the card's own reference model, vendored unchanged, so whatever the ROM does here, a card that meets the spec does too.</p>
+<div class="cols">
+  <div>
+    <h3>CPU memory map</h3>
+    <table><thead><tr><th>Address</th><th>Contents</th></tr></thead><tbody>
+      <tr><td class="mono">0000–7FFF</td><td>ROM, 32 KB (the program uses 3.5 KB)</td></tr>
+      <tr><td class="mono">8000–A663</td><td>Live cells A: 8 cells a byte, rows of 42 bytes with a wrapped byte at each end, 234 rows with a wrapped row at top and bottom</td></tr>
+      <tr><td class="mono">A700–CD63</td><td>Live cells B: the two swap every generation</td></tr>
+      <tr><td class="mono">D000–D4FF</td><td>Running sums of three rows: the 3-cell and 2-cell neighbour sums, 2 bits each, 8 cells a byte</td></tr>
+      <tr><td class="mono">D600–D6FF</td><td>Which birth slots are 16 or more generations old</td></tr>
+      <tr><td class="mono">D700–D7FF</td><td>VDP command blocks, scratch</td></tr>
+      <tr><td class="mono">FF00–FF32</td><td>Variables: keys, counter, modes, sweep position</td></tr>
+    </tbody></table>
+    <h3>VRAM map (the card's 256 KB)</h3>
+    <table><thead><tr><th>VRAM</th><th>Contents</th></tr></thead><tbody>
+      <tr><td class="mono">00000–12BFF</td><td>Page A: 8-bit bitmap, 320 × 240 (or 160 × 120), top 8 (4) rows are the status bar</td></tr>
+      <tr><td class="mono">20000–32BFF</td><td>Page B: the same; one is shown while the 1802 draws the other</td></tr>
+      <tr><td class="mono">38000–392BF</td><td>Layer 1 text map, 80 × 30: the status row, everything else transparent</td></tr>
+      <tr><td class="mono">3E800–3FFFF</td><td>The card's built-in fonts (unscii 8 × 8 and 8 × 16)</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h3>I/O</h3>
+    <table><thead><tr><th>Line</th><th>Use</th></tr></thead><tbody>
+      <tr><td class="mono">INP 1 (69)</td><td>Keypad code, low 4 bits (74C922)</td></tr>
+      <tr><td class="mono">OUT 2 (62)</td><td>VDP data port: write the selected register; stream registers stay selected</td></tr>
+      <tr><td class="mono">INP 2 (6A)</td><td>VDP data port: read it (the sweep reads VRAM back)</td></tr>
+      <tr><td class="mono">OUT 3 (63)</td><td>VDP control port: select a register</td></tr>
+      <tr><td class="mono">INP 3 (6B)</td><td>VDP status: vertical blank, blitter busy, commit pending</td></tr>
+      <tr><td class="mono">EF1</td><td>VDP /FLAG (vertical blank), wired but not needed by this ROM</td></tr>
+      <tr><td class="mono">EF3</td><td>Key held (74C922 data available)</td></tr>
+      <tr><td class="mono">Q</td><td>Toggles once a generation (LED)</td></tr>
+      <tr><td class="mono">CLOCK</td><td>From the card's CLKOUT, J1 pin 20</td></tr>
+    </tbody></table>
+    <h3>Keys</h3>
+    <table><tbody>
+      <tr><td class="mono">0</td><td>Show or hide the status text (the counter keeps counting)</td></tr>
+      <tr><td class="mono">1</td><td>New random soup, counter back to 0000</td></tr>
+      <tr><td class="mono">2</td><td>Step the background: blue, black, green, red, at half level</td></tr>
+      <tr><td class="mono">3</td><td>Colour off and on</td></tr>
+      <tr><td class="mono">4</td><td>Fine age ramp: every age 1–15 its own colour</td></tr>
+      <tr><td class="mono">5</td><td>Field 320 × 232 (2 × 2 pixel cells) or 160 × 116 (4 × 4), new soup</td></tr>
+      <tr><td class="mono">6</td><td>Next clock speed, 1.8 to 12 MHz</td></tr>
+    </tbody></table>
+  </div>
+</div>
+<h3>Ages live in the palette</h3>
+<p>On LIFE-1 to LIFE-3 the 1802 keeps an age for every cell and redraws every cell every generation. LIFE-4 has 74,240 cells, and redrawing all of them would cost more than computing them. Instead, a cell is written to video memory exactly twice: once when it is born, with the number of the palette slot belonging to that generation, and once when it dies, with 0. Its colour changes as it ages because the palette changes. Each generation the 1802 rewrites the 16 newest slots, ages 1 to 16, which is 48 bytes. Keys 2, 3 and 4 are also palette writes, so they take effect at once, even in the middle of a generation.</p>
+<p>There are 238 slots, so a slot comes round again after 238 generations. Long before then, the slot's surviving cells must carry something else. A sweep reads one or two rows of video memory back each generation, and any cell 16 or more generations old gets slot 1, which is permanently white. The whole field is swept every 116 generations.</p>
+<h3>Bit-sliced Life</h3>
+<p>The cells are kept 8 to a byte, and the rules are applied to all 8 at once with AND, OR and XOR, as a circuit of adders would. For each row the ROM builds two running sums from the row's byte and the edge bits of its neighbours: the 3-cell sum (left + self + right) and the 2-cell sum (left + right), each as two bit-planes. Then a cell's 8-neighbour count is the 3-sum of the row above, plus the 2-sum of its own row, plus the 3-sum of the row below. Only three bits of the count matter: a cell lives if exactly one of the four bits of weight 2 is set and the 1 bit is set (n = 3), or if the cell is alive (n = 2). A byte whose whole 3 × 3 neighbourhood of bytes is empty is skipped after a quick test. Every changed bit is drawn at once: a born cell gets this generation's slot, a dead one 0. Each pixel write costs one OUT if the VDP's address pointer is already there, three if only its low byte changes, and six for a fresh address.</p>
+<h3>Double buffering, and the blitter</h3>
+<p>The 1802 draws generation n+1 into the hidden page. Then it writes the new layer base, sets COMMIT, and waits for the card to report that the swap happened at vertical blank. It repaints the 16 palette slots and starts the blitter copying the page just shown onto the hidden one, so the next generation is drawn on top of a full picture. The copy is 76,800 bytes, done by the card while the 1802 is already working on the next generation. Nothing tears and nothing flickers.</p>
+<h3>Overclocking the 1802</h3>
+<p>RCA rated the CDP1802A at 3.2 MHz at 5 V, and the later CDP1802AC/BC at 5 MHz. In <a href="https://www.retrotechnology.com/memship/1802_speed_tests.html">retrotechnology.com's speed tests</a>, Harris CDP1802ACE parts from 1997 (date code H9740) ran at 10 MHz: nine of ten at 4.3 V. Some reached 12 MHz, but only at a full 5.0 V. The clock circuit, not the CPU, was usually what failed first. RCA CE parts mostly topped out near 4 MHz. LIFE-4 sidesteps the oscillator problem: the clock comes from the card's CLKOUT pin, where the RP2350 makes any frequency cleanly, and the ROM sets it through a VDP register. The 1802 is fully static, so a clock change only has to avoid a runt pulse. Power-on speed is 3.2 MHz, safe for any 1802A; the ROM moves to 8 MHz, and key 6 goes up to 12.</p>
+<ul class="dn">
+<li>The COSMAC VDP spec (v0.2) has CLKOUT on J1 pin 20 but no register to set it, and promises back-to-back port access only up to a 6.4 MHz 1802. LIFE-4 assumes two additions, proposed to the card's project: register 0x0F CLKOUT (frequency in 100 kHz units, running from power-on) and bus timing to 12 MHz, where back-to-back OUTs are 1.33 µs apart.</li>
+<li>At 12 MHz the 1802's memory has about 300 ns from address to data: a 70 ns flash ROM and a 55 ns SRAM are plenty.</li>
+</ul>
+<p class="note">A theoretical design that drops the period rules: the parts are real, and the CPU, card and wiring are modelled from data sheets and the card's specification, but the machine has not been built. Emulation: the COSMAC VDP reference model's 1802 core (checked against Emma 02) and card (SPEC v0.2), vendored unmodified, plus the proposed CLKOUT register.</p>
+<details><summary>ROM listing (1802 assembly, %%USED%% bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
+</div></section>
+
+<script>
+%%CORE%%
+</script>
+<script>
+{
+const ROM=%%ROM%%;
+const SYMS=%%SYMS%%;
+const LISTING=%%LISTING%%;
+const $=id=>document.getElementById(id);
+const m=new LIFE4.Machine(ROM);
+const V=0xFF00-0x8000;                        // variables, as a RAM offset
+const v=k=>m.ram[V+SYMS[k]];
+const hex=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0');
+$('lst').textContent=LISTING;
+$('cpy').addEventListener('click',()=>navigator.clipboard?.writeText(LISTING));
+
+// ---- keypad
+const LAY=[1,2,3,12,4,5,6,13,7,8,9,14,10,0,11,15];
+const LBL={0:'status',1:'new soup',2:'bkg',3:'colour',4:'fine ages',5:'grid',6:'clock'};
+$('keys').innerHTML=LAY.map(k=>`<button class="key${LBL[k]?' fn':''}" data-k="${k}" aria-label="Key ${hex(k,1)}${LBL[k]?': '+LBL[k]:''}">${hex(k,1)}${LBL[k]?`<small>${LBL[k]}</small>`:''}</button>`).join('');
+let held=-1,downAt=0,relT=0;
+function keyDown(k){clearTimeout(relT);const busy=m.key>=0;held=k;downAt=performance.now();
+  if(busy){m.key=-1;setTimeout(()=>{if(held===k)m.key=k;},60);}else m.key=k;
+  document.querySelectorAll('.key').forEach(b=>b.classList.toggle('down',+b.dataset.k===k));}
+function keyUp(){const wait=Math.max(0,120-(performance.now()-downAt));   // long enough for one row's poll at 1.8 MHz
+  relT=setTimeout(()=>{held=-1;m.key=-1;document.querySelectorAll('.key.down').forEach(b=>b.classList.remove('down'));},wait);}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);keyDown(+b.dataset.k);});
+$('keys').addEventListener('pointerup',keyUp);$('keys').addEventListener('pointercancel',keyUp);
+$('keys').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.key')&&!e.repeat){e.preventDefault();keyDown(+e.target.closest('.key').dataset.k);}});
+$('keys').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')keyUp();});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest('input,textarea,.key'))return;
+  if(/^[0-9a-fA-F]$/.test(e.key)){keyDown(parseInt(e.key,16));e.preventDefault();}});
+addEventListener('keyup',e=>{if(/^[0-9a-fA-F]$/.test(e.key))keyUp();});
+
+// ---- legend: from the ROM's own colour tables
+const rgb=(t,a)=>`rgb(${ROM[t+3*a]},${ROM[t+3*a+1]},${ROM[t+3*a+2]})`;
+let legendKey='';
+function legend(){const fine=v('V_FINE'),mono=v('V_MONO'),k=fine+','+mono;if(k===legendKey)return;legendKey=k;
+  const t=mono?SYMS.MONTAB:fine?SYMS.FINTAB:SYMS.COLTAB;
+  const items=fine&&!mono?Array.from({length:16},(_,a)=>[a,a<15?String(a+1):'16+'])
+    :[[0,'1'],[1,'2'],[2,'3–4'],[4,'5–8'],[8,'9–15'],[15,'16+']];
+  $('legend').innerHTML=items.map(([a,l])=>`<div><i style="background:${rgb(t,a)}"></i>${fine&&!mono?'':'Age '}${l}</div>`).join('');
+  $('sMode').textContent=mono?'colour off':fine?'fine ramp, 15 colours':'six bands';}
+
+// ---- power, speed
+let speed=1,on=true;
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;
+  $('speed').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+const cx=$('cv').getContext('2d'),img=cx.createImageData(640,480);
+function power(o){on=o;$('pwr').setAttribute('aria-pressed',o);$('led').classList.toggle('on',o);
+  if(o){m.powerOn();}else{cx.fillStyle='#000';cx.fillRect(0,0,640,480);}}
+$('pwr').addEventListener('click',()=>power(!on));
+m.powerOn();
+
+// ---- profile: machine cycles by ROM routine
+const GROUPS=[['Life (bit-sliced)'],['Drawing births and deaths'],['Age sweep and counter'],['Flip, wait for blank, blitter'],['Keys and palette'],['New soup']];
+const grp=new Uint8Array(32768).fill(4);
+const rng=(a,b,g)=>{for(let i=SYMS[a];i<SYMS[b];i++)grp[i]=g;};
+rng('RENDX','FBYTE',1);rng('FBYTE','VSEQ',0);rng('VSEQ','START',3);rng('START','ADDRB',5);rng('ADDRB','SWEEP',0);
+rng('SWEEP','SHOW',2);rng('SHOW','POLLX',3);
+const prof=new Float64Array(6);
+function runCycles(n){const cpu=m.cpu,r=cpu.r,end=m.total+n;
+  while(m.total<end){const pc=r[cpu.p];const c=m.step();prof[grp[pc&0x7FFF]]+=c;}}
+
+// ---- display, panels
+function draw(){img.data.set(m.vdp.frame);cx.putImageData(img,0,0);}
+const pc=$('pal').getContext('2d');
+function palette(){const p=m.vdp.pal,s=v('V_STAMP');
+  for(let i=0;i<256;i++){pc.fillStyle=`rgb(${p[i*3]},${p[i*3+1]},${p[i*3+2]})`;pc.fillRect((i&15)*16,(i>>4)*16,16,16);}
+  pc.lineWidth=3;pc.strokeStyle='#fff';pc.strokeRect((s&15)*16+1.5,(s>>4)*16+1.5,13,13);
+  pc.lineWidth=1;pc.strokeStyle='#000';pc.strokeRect((s&15)*16+3.5,(s>>4)*16+3.5,9,9);
+  $('slot').textContent=s;}
+let lastGen=-1,genT=[],ipsT=performance.now(),ipsC=0;
+function panels(){
+  const g=+String.fromCharCode(...m.ram.slice(V+SYMS.V_GEN,V+SYMS.V_GEN+4));
+  if(g!==lastGen){genT.push(m.time);if(genT.length>6)genT.shift();lastGen=g;}
+  $('sGen').textContent=String(g).padStart(4,'0');
+  $('sRate').textContent=genT.length>2?((genT.length-1)/(genT[genT.length-1]-genT[0])).toFixed(2)+' generations/s':'—';
+  $('sClk').textContent=(m.clockHz/1e6).toFixed(1)+' MHz'+(speed?'':' (emulated flat out)');
+  const W=v('V_WB')*8,H=v('V_H');$('sGrid').textContent=`${W} × ${H} = ${(W*H).toLocaleString('en')} cells`;
+  let pop=0;const base=(v('V_CUR')<<8)-0x8000,RS=v('V_RS');
+  for(let y=1;y<=H;y++)for(let b=1;b<=W/8;b++){let x=m.ram[base+y*RS+b];while(x){pop+=x&1;x>>=1;}}
+  $('sPop').textContent=pop.toLocaleString('en');
+  const cpu=m.cpu,r=cpu.r;
+  $('regs').innerHTML=[...Array(16)].map((_,i)=>`<span><b>R${hex(i,1)}</b>${hex(r[i],4)}</span>`).join('')+
+    `<span><b>D</b>${hex(cpu.d,2)}</span><span><b>DF</b>${cpu.df}</span><span><b>P</b>${hex(cpu.p,1)}</span><span><b>X</b>${hex(cpu.x,1)}</span>`;
+  const a=m.vdp.active,g8=m.vdp.regs;
+  const l0=a[0x30],sc=a[0x31],base0=a[0x32]|a[0x33]<<8|a[0x34]<<16;
+  $('vregs').innerHTML=[
+    ['CTRL',hex(g8[0x08],2)+' (AUTO off, display on)'],['CLKOUT',(m.vdp.clkout/10).toFixed(1)+' MHz'],
+    ['L0',`bitmap ${8} bpp ×${1<<(sc&7)}, base ${hex(base0,5)}`],['L1',a[0x40]?'text 8×16, transparent':'off'],
+    ['ADDR0',hex(m.vdp.get24(0x10),5)],['ADDR1',hex(m.vdp.get24(0x18),5)],
+    ['Selected',hex(m.vdp.sel,2)],['Frames',m.vdp.frames.toLocaleString('en')]
+  ].map(([k,x])=>`<span><b>${k}</b>${x}</span>`).join('');
+  const tot=prof.reduce((s,x)=>s+x,0)||1;
+  $('prof').innerHTML=GROUPS.map(([n],i)=>`<span>${n}</span><i style="width:${(100*prof[i]/tot).toFixed(1)}%"></i><span>${(100*prof[i]/tot).toFixed(0)}%</span>`).join('');
+  for(let i=0;i<6;i++)prof[i]*=0.7;
+  const now=performance.now();if(now-ipsT>1000){$('sIps').textContent=Math.round(ipsC/((now-ipsT)/1000)).toLocaleString('en')+' machine cycles/s';ipsT=now;ipsC=0;}
+  $('qled').classList.toggle('on',!!m.cpu.q);
+  legend();palette();
+}
+
+// ---- main loop: real time runs one display frame of 1802 cycles per animation frame
+let last=performance.now(),panelT=0;
+function tick(t){
+  const dt=Math.min(t-last,50);last=t;
+  if(on){
+    const c0=m.total;
+    if(speed){m.vdp.draw=true;runCycles(m.clockHz/8*dt/1000);}            // about one frame, drawn as it goes
+    else{m.vdp.draw=false;const t0=performance.now();do runCycles(20000);while(performance.now()-t0<12);
+      const f=m.vdp.frames;while(m.vdp.frames===f)runCycles(2000);m.vdp.draw=true;
+      const f2=m.vdp.frames;while(m.vdp.frames===f2)runCycles(2000);}       // then one whole frame drawn
+    ipsC+=m.total-c0;
+    draw();
+    if(t-panelT>250){panelT=t;panels();}
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
