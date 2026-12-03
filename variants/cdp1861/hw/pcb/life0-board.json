@@ -5,13 +5,13 @@
  "width_mm": 157,
  "height_mm": 146,
  "layers": "two layers, plated through holes",
- "vias": 119,
+ "vias": 97,
  "signal_mm": 0.8,
  "power_mm": 1.5,
  "clearance_mm": 0.5,
  "jumpers": 0,
  "jumper_wires": 0,
  "jumper_mm": 0,
- "tracks": 1256,
- "parts": 38
+ "tracks": 1211,
+ "parts": 41
 }

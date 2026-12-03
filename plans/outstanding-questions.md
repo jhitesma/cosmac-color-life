@@ -284,6 +284,15 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
   or without the monitor's 75 Ω") is wrong. **Open:** add a buffer (e.g. an emitter
   follower with a 75 Ω back-termination) to both LIFE-0 boards, or document a
   high-impedance input only. Check LIFE-1/2/3's video outputs the same way.
+  **Resolved 2026-12-03 (Rev D, user OK'd):** both LIFE-0 boards get the LIFE-2/LIFE-3
+  output stage: mixer 2.0 kΩ (VIDEO) / 2.2 kΩ (/COMP SYNC) / 1.2 kΩ to ground into the
+  base of a 2N3904 emitter follower (Q1), 470 Ω emitter load (R7), 75 Ω to the jack (R8).
+  Calculated: into 75 Ω sync 0 / black 0.30 / white 0.96 V; high-impedance input 0 / 0.61
+  / 2.0 V; the 1861 sees about the same load as the ELF II network. Not measured: check at
+  bring-up with the AVI1861 (the 1861's or CD4014's high level under ~1 mA load sets white).
+  Boards re-routed: period 97 vias, modern 38 vias, DRC clean. Tagged life0-rev-d.
+  Other units: LIFE-2 and LIFE-3 already had this stage; LIFE-1 drives an RGB monitor's
+  75 Ω inputs directly from 74LS outputs through 220 Ω / 470 Ω (Q-03, already open).
 - **Resolved 2026-12-03 (user):** no real CDP1861 (near impossible to find); the user
   has several working AVI1861s (dmadole/AVI1861: drop-in 24-pin DIP with two 22V10
   PLDs, 74HC4040, CD4014 shift register). The first ELF II test and a LIFE-0 build

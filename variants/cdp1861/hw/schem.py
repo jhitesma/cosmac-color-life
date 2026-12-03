@@ -49,9 +49,10 @@ TYPES = {
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN2': T([(1,'1'),(2,'2')],[],''),
  'RCA': T([(1,'PIN')],[(2,'SLEEVE')],''),
+ 'NPN': T([(2,'B')],[(3,'C'),(1,'E')],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
-KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74', 'INV6':'74HC04'}
+KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74', 'INV6':'74HC04', 'NPN':'2N3904'}
 
 P = {}
 def part(ref, typ, value, desc, nets):
@@ -70,7 +71,7 @@ part('Y1', '2PIN', '1.76064 MHz', 'Crystal, parallel resonant, HC-18/U (the 1861
 part('R1', '2PIN', '10 MΩ', 'Oscillator feedback', {1:'CLK', 2:'XTAL'})
 part('C1', '2PIN', '22 pF', 'Oscillator load', {1:'CLK', 2:'GND'})
 part('C2', '2PIN', '22 pF', 'Oscillator load', {1:'XTAL', 2:'GND'})
-part('U2', 'CDP1861', 'CDP1861CE', 'Video display controller ("Pixie"), NTSC, 64 × 32 format here', {
+part('U2', 'CDP1861', 'CDP1861CE', 'Video display controller ("Pixie"), NTSC, 64 × 32 format here; dmadole\'s AVI1861 replacement fits the same socket', {
   1:'XTAL', 4:'TPA', 5:'TPB', 21:'SC0', 22:'SC1', 10:'N0', 11:'N1', 8:'/RESET',
   **{13+i: BUS[i] for i in range(8)}, 2:'/DMAOUT', 3:'/INT', 9:'/EF1', 23:'/CLEAR', 7:'VID', 6:'/CSYNC'})
 part('R2', '2PIN', '10 kΩ', 'Power-on reset (into the 1861\'s Schmitt trigger)', {1:'+5V', 2:'/RESET'})
@@ -79,9 +80,17 @@ part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'+5V', 2:'/RESET'})
 part('SW4', '2PIN', 'Pushbutton', 'Reset', {1:'/RESET', 2:'GND'})
 part('RN1', 'SIP9', '10 kΩ × 8', 'Bussed SIP, pull-ups: the 1861\'s open-drain /INT and /DMAO, /DMA IN, unused EF2 and EF3', {
   1:'+5V', 2:'/INT', 3:'/DMAOUT', 4:'/DMAIN', 5:'/EF2', 6:'/EF3', 7:'NC', 8:'NC', 9:'NC'})
-part('R3', '2PIN', '2.2 kΩ', 'Video mixer: dots (values from the AVI ELF II, proven with the 1861\'s weak outputs)', {1:'VID', 2:'VIDEO'})
-part('R4', '2PIN', '2.2 kΩ', 'Video mixer: composite sync', {1:'/CSYNC', 2:'VIDEO'})
-part('R6', '2PIN', '1 kΩ', 'Video mixer: load, so the level holds with or without the monitor\'s 75 Ω', {1:'VIDEO', 2:'GND'})
+# Video: a resistor mixer (as on the AVI ELF II, about the same load on the 1861's weak outputs)
+# into an emitter follower with a 75 Ω source resistor, as on LIFE-2 and LIFE-3. The ELF II's
+# bare mixer gives 2.4 V p-p unloaded but only 0.3 V into a monitor's 75 Ω. Mixer at the base:
+# sync 0 V, black 1.27 V, white 2.67 V; at the monitor (75 Ω): 0 / 0.30 / 0.96 V; into a
+# high-impedance input: 0 / 0.61 / 2.0 V. Sync tips cut the transistor off, so they sit at 0 V.
+part('R3', '2PIN', '2.0 kΩ', 'Video mixer: dots', {1:'VID', 2:'VBASE'})
+part('R4', '2PIN', '2.2 kΩ', 'Video mixer: composite sync', {1:'/CSYNC', 2:'VBASE'})
+part('R6', '2PIN', '1.2 kΩ', 'Video mixer: to ground, sets the black and white levels', {1:'VBASE', 2:'GND'})
+part('Q1', 'NPN', '2N3904', 'Video emitter follower: drives the monitor\'s 75 Ω', {2:'VBASE', 3:'+5V', 1:'VEMIT'})
+part('R7', '2PIN', '470 Ω', 'Emitter load', {1:'VEMIT', 2:'GND'})
+part('R8', '2PIN', '75 Ω', 'Video source termination: about 1 V p-p into the monitor\'s 75 Ω', {1:'VEMIT', 2:'VIDEO'})
 part('J2', 'RCA', 'RCJ-044', 'RCA jack, right angle, yellow: composite video out (Same Sky RCJ-044)', {1:'VIDEO', 2:'GND'})
 
 # ---------------- sheet 2: memory, keys, power ----------------
@@ -160,7 +169,7 @@ for ref in sorted([r for r in P if r[0] in 'UX' and r != 'U6'], key=lambda r: (r
 BYP += [('C5', 'U6 out')]
 
 SHEETS = [
-  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['Y1', 'U8', 'R1', 'C1', 'C2', 'U7'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'R6', 'J2']]),
+  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['Y1', 'U8', 'R1', 'C1', 'C2', 'U7'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'R6', 'Q1', 'R7', 'R8', 'J2']]),
   ('2', 'Memory, keypad, power and decoupling', [['U3', 'U4'], ['U5', 'RN2'], ['U9', 'C6', 'C7'] + ([] if MODERN else ['U10']), ['J3', 'R5', 'D2', 'U6', 'C4', 'J1']]),
 ]
 POWER_NETS = ('+5V', 'GND', '+9V')
@@ -294,7 +303,7 @@ def sheet(num, title, cols):
     W = max(x, 560); H = max(heights) + 70
     head = (f'<text class="ttl" x="10" y="22">{esc(title)}</text>'
             f'<g transform="translate({W-430},{H-62})"><rect class="bx" width="420" height="54"/><line class="pn" x1="0" y1="27" x2="420" y2="27"/><line class="pn" x1="320" y1="0" x2="320" y2="54"/>'
-            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev C</text>'
+            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev D</text>'
             f'<text class="vl" x="8" y="45">{esc(title)}</text><text class="vl" x="328" y="45">Sheet {num} of {len(SHEETS)}</text></g>')
     css = ('<style>svg.sch .bx{fill:none;stroke:currentColor;stroke-width:1.4}svg.sch .pn{stroke:currentColor;stroke-width:1.1}'
            'svg.sch .nm{font:11px "Share Tech Mono",monospace;fill:currentColor}svg.sch .no{font:9px "Share Tech Mono",monospace;fill:#888}'

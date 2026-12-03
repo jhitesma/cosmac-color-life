@@ -214,7 +214,7 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 </tbody></table>
 <h2 style="margin-top:40px">Schematic</h2>
 <div id="schem">
-<p style="max-width:75ch">The schematic has two sheets, drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol, and the last sheet shows the decoupling: a 0.1 µF capacitor at every IC supply pin. This is Rev B; it has not been built.</p>
+<p style="max-width:75ch">The schematic has two sheets, drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol, and the last sheet shows the decoupling: a 0.1 µF capacitor at every IC supply pin. This is Rev D; it has not been built.</p>
 <div class="seg" id="sheets" role="group" aria-label="Schematic sheet"></div>
 <div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
 <div class="sheet scroll" id="sheet"></div>
@@ -226,7 +226,8 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <li>Memory: A11, latched by U3 on TPA, is the only decoding. The 2716's /CE takes A11 directly, and the 6264's active-high CE2 takes it too, with /CE1 grounded. An AT28C16 EEPROM is pin-compatible with the 2716 (pin 21 is its /WE, held high), for a version you can program without a UV eraser.</li>
 <li>Keypad: U9, an MM74C922, scans the 16 keys through J3 and debounces them. U10 inverts N2 for its output enable and its DA output for EF4. This is the ELF II's arrangement, so the same ROM runs on both.</li>
 <li>Logic levels: RN2 pulls the data bus up for the NMOS 2716's TTL-level highs, as on the other units. Everything else is CMOS.</li>
-<li>Video: VIDEO and /COMP SYNC each through 2.2 kΩ, with 1 kΩ to ground at the jack. These are the AVI ELF II's values, proven with this chip: the 1861's outputs are weak (0.5 mA guaranteed), so a stiffer network would only pull them down. Into a 75 Ω monitor the levels are low, roughly 0.3 V for white over 0.15 V black, which monitors lock to; they have not been measured here.</li>
+<li>Video: VIDEO through 2.0 kΩ and /COMP SYNC through 2.2 kΩ, with 1.2 kΩ to ground, mix at the base of a 2N3904 emitter follower, which drives the jack through 75 Ω (Rev D, as on LIFE-2 and LIFE-3). The 1861's outputs are weak (0.5 mA guaranteed), so the mixer keeps about the load of the AVI ELF II's network. That network alone gives 2.4 V p-p into a high-impedance input but only about 0.3 V into a monitor's 75 Ω ("The Elf II cannot drive a 75-ohm input": David Madole). With the follower a 75 Ω monitor gets sync 0 V, black 0.3 V and white 1.0 V, the standard levels; a high-impedance input gets twice that. Calculated, not yet measured.</li>
+<li>Video chip: real CDP1861s are now very hard to find. dmadole's AVI1861 (two 22V10 PLDs, a counter and a CD4014 shift register on a 24-pin DIP carrier) plugs into the same socket and keeps the 1861's interrupt and DMA timing, so the ROM runs unchanged.</li>
 <li>Power: about 80 mA, mostly the NMOS 2716 (a CMOS 27C16 or AT28C16 draws far less). A 7805 from 7–12 V DC through J1.</li>
 </ul>
 <h2 style="margin-top:40px">Bill of materials</h2>

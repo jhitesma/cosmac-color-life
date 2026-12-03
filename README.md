@@ -6,9 +6,10 @@ emulator that runs in the browser, a schematic and a bill of materials.
 
 | Unit   | Video                              | Life field | Status                         |
 |--------|------------------------------------|------------|--------------------------------|
+| LIFE-0 | CDP1861 "Pixie" (NTSC, black and white) | 64 × 32 | Rev D: ROM, emulator, schematic, BOM, period and modern KiCad boards |
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev C: ROM, emulator, schematic, BOM, two KiCad boards |
-| LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
-| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
+| LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev B: ROM, emulator, schematic, BOM, routed KiCad PCB |
+| LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev C: ROM, emulator, schematic, BOM, routed KiCad PCB |
 
 The site, with the comparison and all four running units, is published to
 GitHub Pages from `main`.
