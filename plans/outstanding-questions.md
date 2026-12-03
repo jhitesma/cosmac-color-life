@@ -281,7 +281,22 @@ GPIO jitter) were considered and set aside.
 scale ×1–×16 and 1–8 bpp, 256-entry palette, two auto-stepping VRAM pointers,
 blitter, shadowed registers with commit at vertical blank, 20-pin header with
 open-drain /INT and /FLAG, two I/O ports (default 5 and 6).
-**Open:** user review of the spec; then the JS reference model and
+**Decided 2026-12-02 (user):** target hosts are the user's original PE Elf,
+the AVI Elf II reproduction (no BASIC/Math board, none planned) and an 1802
+Membership Card. Modules: Waveshare RP2350-Tiny (RP2350A, 28 GPIO with 8 on
+pads, no PSRAM, about 256 KiB VRAM) for breadboard bring-up now; Waveshare
+Core2350B2 (RP2350B, 8 MB PSRAM) for the card itself. Default ports moved to
+**2 and 3**: the Elf decodes port 4 from N2 alone and the Membership Card's
+LED port also uses N2, so ports 4-7 collide. Spec §3.3 lists per-host
+adapters and EF choices.
+**Decided 2026-12-02 (user):** bring-up module is a bare **Core2350B1**
+(2 MB PSRAM, ordered; no USB adapter): USB, BOOTSEL and RUN wired from
+header P2 on the breadboard. 2 MB covers every spec mode. The RP2350-Tiny is
+no longer needed.
+**Open:** confirm the Membership Card's 30-pin header assignments (does it
+carry N0-N2, TPB, MRD and the data bus?) and the AVI Elf II's port decoding
+from their schematics; whether port 3 (N0) disturbs an 1861 on these hosts;
+user review of the spec; then the JS reference model and
 conformance tests, RP2350 firmware (Pico SDK and ARM toolchain into the dev
 container), schematic and PCB. Sprites, sound and keyboard input are
 reserved for v0.2. The user may have FPGA boards on hand (not yet identified).
