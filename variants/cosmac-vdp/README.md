@@ -29,5 +29,12 @@ out, this unit goes with it. (Built on the `life-4-vdp` branch, merged to
   every cell's age as the card shows it, whole frames pixel by pixel after
   keys 2, 3 and 4, 260 generations so every birth slot is reused, keys 0-6.
 
-Hardware (the host board) waits until the card works: see
-`plans/outstanding-questions.md` Q-23.
+- `hw/schem.py` the host board's netlist, schematic and BOM; `hw/board.py` its
+  placement for `tools/pcb.py`; `hw/pcb/` the routed board (`make pcb4`). A modern
+  board: SMD on the top side, two layers at board-house rules, 110 × 80 mm.
+  Flash in a PLCC socket, 1802 in a DIP socket, USB-C power, MAX811 reset,
+  buffered ribbon to the card on J1, clock from CLKOUT or an on-board
+  oscillator (JP1), and an 8-way Molex KK header (J3) for the shared keypad.
+
+The board is drawn, not built: building it waits until the card works. See
+`plans/outstanding-questions.md` Q-23 and Q-24.

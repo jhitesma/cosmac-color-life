@@ -406,10 +406,35 @@ that repo decides.
 until CLKOUT runs (the card's firmware takes some milliseconds to boot):
 consider a reset from the card, or a longer RC. Decide whether a crystal
 oscillator fallback (jumper) is worth having.
+**Progress 2026-12-03 (user asked):** host board drawn and routed to see how a
+modern layout comes out, before the card exists (`variants/cosmac-vdp/hw/`,
+`make pcb4`). User: SMD and any modern choices; keypad off the board on a header.
+Choices made: SMD on the top side (74HC SOIC, 0603), the 1802 in a DIP socket,
+SST39SF010A flash in a PLCC socket (A15/A16 low), AS6C62256 SOIC RAM, USB-C
+power-only (5.1 kΩ CC, 750 mA PTC), MAX811 reset (140 ms min), '245 data
+buffer for ports 2/3 and '244 + 33 Ω on N0–N2/MRD/TPB into the ribbon,
+74LVC1G17 Schmitt on the clock, JP1 picks CLKOUT or a 3.58 MHz oscillator
+(the fallback asked about above), /INT and card /CLEAR on open solder jumpers.
+110 × 80 mm, two layers, 0.2/0.15 mm rules, 150 vias, DRC clean, pads match.
+Open: whether the card has CLKOUT running within the MAX811's 140 ms; the PLCC
+and 7 × 5 mm oscillator have no KiCad 3D model (plain blocks in the renders).
 **Open, speed:** the 1802's time splits roughly 1/3 drawing changes, 2/3
 Life. The next large gain would be skipping bytes whose neighbourhood did
 not change in the last generation (ash and still lifes); the rolling sums
 still have to be built for them.
+
+### Q-24 · A shared keypad for all units
+**Raised 2026-12-03 (user):** one keypad for every unit, mechanical keyboard
+switches and caps in a 3D-printed case, on a cable. LIFE-0, LIFE-1, LIFE-2 and
+LIFE-4 already share a pinout on their 8-way keypad header: rows Y1–Y4 on pins
+1–4, columns X1–X4 on 5–8 (key k at row k÷4, column k mod 4). LIFE-0, LIFE-2,
+LIFE-3 and LIFE-4 use a Molex KK 8-pin; LIFE-1's is a plain 8-pin header.
+**Open:** LIFE-3's J2 was reordered by its pin-swap optimiser (swaps.json
+'J2 pins': Y1 Y2 Y3 X4 X3 X1 X2 Y4), so a shared keypad would need its own cable
+for LIFE-3. Decide whether to pin LIFE-3's J2 back to the common order (drop
+that swap group and reroute) and whether LIFE-1 moves to a KK header. Also
+open: the keypad's own design (switch type, diodes not needed with the 74C922,
+cable length, legends in the COSMAC layout).
 
 ## ⚪ Minor
 

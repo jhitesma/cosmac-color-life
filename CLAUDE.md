@@ -13,7 +13,7 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 - `make shots` builds the site and screenshots every page (desktop + phone) into
   `build/shots/` with headless Chromium; fails on page errors or sideways scroll.
   Use it to check web changes by eye.
-- `make pcb` (LIFE-2 and LIFE-3: `make pcb2`, `make pcb3`) and `make pcb-single`
+- `make pcb` (LIFE-2, LIFE-3, LIFE-4: `make pcb2`, `make pcb3`, `make pcb4`) and `make pcb-single`
   (LIFE-3) need KiCad + Freerouting and run `tools/make_pcb.sh` with
   `tools/pcb.py`; each unit's size, file prefix and placement are in its
   `hw/board.py`. The flow places from the netlist, autoroutes, pours ground,

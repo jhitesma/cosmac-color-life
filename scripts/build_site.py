@@ -51,7 +51,7 @@ if __name__ == '__main__':
              'cdp1864': build_variant('cdp1864', 'LIFE1'),
              'cdp1869-vis': build_variant('cdp1869-vis', 'LIFE2'),
              'tms9918': build_variant('tms9918', 'LIFE3'),
-             'cosmac-vdp': build_variant('cosmac-vdp', 'LIFE4', need_schem=False)}
+             'cosmac-vdp': build_variant('cosmac-vdp', 'LIFE4')}
     if os.path.exists(p('site', 'index.html')):
         shutil.copy(p('site', 'index.html'), p('dist', 'index.html'))
     open(p('dist', '.nojekyll'), 'w').close()

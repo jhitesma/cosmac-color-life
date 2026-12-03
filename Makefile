@@ -21,12 +21,13 @@ rom: $(B0) $(B) $(B2) $(B3) $(B4)
 	$(PY) tools/asm1802.py variants/cosmac-vdp/rom/life.asm $(B4)/rom.json 32768
 	$(PY) tools/bundle_vdp.py $(B4)/vdpmodel.js
 
-schematic: $(B0) $(B) $(B2) $(B3)
+schematic: $(B0) $(B) $(B2) $(B3) $(B4)
 	$(PY) variants/cdp1861/hw/schem.py $(B0)/schem.json
 	LIFE_NETLIST=modern $(PY) variants/cdp1861/hw/schem.py $(B0)/schem-modern.json
 	$(PY) variants/cdp1864/hw/schem.py $(B)/schem.json
 	$(PY) variants/cdp1869-vis/hw/schem.py $(B2)/schem.json
 	$(PY) variants/tms9918/hw/schem.py $(B3)/schem.json
+	$(PY) variants/cosmac-vdp/hw/schem.py $(B4)/schem.json
 
 test: rom schematic
 	$(NODE) variants/cdp1861/test/test.js
@@ -46,11 +47,11 @@ serve: site
 	$(PY) -m http.server -d dist 8000
 
 # PCBs (need KiCad + Freerouting): tools/make_pcb.sh, placement in each unit's hw/board.py.
-# `make pcb` makes the two-sided boards shown on the pages (all four units);
+# `make pcb` makes the two-sided boards shown on the pages (all five units; LIFE-4's is SMD);
 # `make pcb-single` the single-sided LIFE-3 home-etch board with wire jumpers.
 # Freerouting is not deterministic: each run is a different, equally valid routing.
-.PHONY: pcb pcb0 pcb1 pcb2 pcb3 pcb-single
-pcb: pcb0 pcb1 pcb2 pcb3
+.PHONY: pcb pcb0 pcb1 pcb2 pcb3 pcb4 pcb-single
+pcb: pcb0 pcb1 pcb2 pcb3 pcb4
 pcb0: schematic
 	PCB_BOARD=period tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-period
 	PCB_BOARD=modern tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-modern
@@ -61,6 +62,8 @@ pcb2: schematic
 	tools/make_pcb.sh variants/cdp1869-vis/hw double variants/cdp1869-vis/hw/pcb $(B2)/pcb-double
 pcb3: schematic
 	tools/make_pcb.sh variants/tms9918/hw double variants/tms9918/hw/pcb $(B3)/pcb-double
+pcb4: schematic
+	tools/make_pcb.sh variants/cosmac-vdp/hw double variants/cosmac-vdp/hw/pcb $(B4)/pcb-double
 pcb-single: schematic
 	tools/make_pcb.sh variants/tms9918/hw single variants/tms9918/hw/pcb-single $(B3)/pcb-single
 

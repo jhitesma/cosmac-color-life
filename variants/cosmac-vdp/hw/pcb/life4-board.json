@@ -1,0 +1,17 @@
+{
+ "style": "double",
+ "board": "",
+ "name": "life4",
+ "width_mm": 110,
+ "height_mm": 80,
+ "layers": "two layers, plated through holes",
+ "vias": 150,
+ "signal_mm": 0.2,
+ "power_mm": 0.5,
+ "clearance_mm": 0.15,
+ "jumpers": 0,
+ "jumper_wires": 0,
+ "jumper_mm": 0,
+ "tracks": 1265,
+ "parts": 51
+}

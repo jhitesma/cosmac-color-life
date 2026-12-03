@@ -10,7 +10,7 @@ emulator that runs in the browser, a schematic and a bill of materials.
 | LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev C: ROM, emulator, schematic, BOM, two KiCad boards |
 | LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev B: ROM, emulator, schematic, BOM, routed KiCad PCB |
 | LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev C: ROM, emulator, schematic, BOM, routed KiCad PCB |
-| LIFE-4 | COSMAC VDP (DVI, modern), 1802ACE at up to 12 MHz | 320 × 232 or 160 × 116 | ROM and emulator on the card's reference model; card untested, host board not drawn |
+| LIFE-4 | COSMAC VDP (DVI, modern), 1802ACE at up to 12 MHz | 320 × 232 or 160 × 116 | ROM and emulator on the card's reference model; card untested; host board (SMD) drawn and routed, not built |
 
 The site, with the comparison and all the running units, is published to
 GitHub Pages from `main`. LIFE-4 depends on the COSMAC VDP card, which has
@@ -88,7 +88,8 @@ variants/cdp1864/         LIFE-1
 variants/cdp1869-vis/     LIFE-2: same layout as LIFE-1
 variants/tms9918/         LIFE-3: same layout as LIFE-1
 variants/cosmac-vdp/      LIFE-4: rom/, emu/ (emu/vdp/ is the card's reference model,
-                          vendored unmodified; tools/vendor_vdp.sh, tools/bundle_vdp.py), web/, test/
+                          vendored unmodified; tools/vendor_vdp.sh, tools/bundle_vdp.py), hw/ (modern
+                          SMD host board, `make pcb4`), web/, test/
 scripts/build_site.py     builds dist/ for GitHub Pages
 site/index.html           comparison landing page
 ```

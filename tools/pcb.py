@@ -58,6 +58,7 @@ def dip_pins(typ):
 def fp_for(ref, p):
     t = p['type']
     if ref in (C('FOOTPRINTS') or {}): return C('FOOTPRINTS')[ref]
+    if C('FP') and C('FP')(ref, p): return C('FP')(ref, p)     # a board's own footprint choice (LIFE-4: SMD)
     if t[:2] in ('CD', 'TM', 'MM', '74') or t[0].isdigit() and t not in ('2PIN', '7805'):
         n = dip_pins(t)                          # every IC is a DIP in a socket: 0.6" from 24 pins up
         return 'Package_DIP', f'DIP-{n}_W{15.24 if n >= 24 else 7.62}mm_Socket'
@@ -100,6 +101,10 @@ def flip(f):
     xs = [p.GetPosition().x for p in f.Pads()]; ys = [p.GetPosition().y for p in f.Pads()]
     c = pcbnew.VECTOR2I((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
     f.Rotate(c, pcbnew.EDA_ANGLE(180, pcbnew.DEGREES_T))
+
+def pad_key(num):
+    """A pad's key in the netlist: the pin number, or the pad name for lettered pads (USB-C A9, SH)."""
+    return int(num) if num.isdigit() else num
 
 def power_pins(typ):
     """'VDD 40 · VCC 16 · VSS 20' -> {40:'+5V', 16:'+5V', 20:'GND'}"""
@@ -203,6 +208,22 @@ def rca_model(path):
         out.write(shape(cyl(-9.4, 0, 4.15, 8.0), '0.75 0.75 0.78'))
         out.write(shape(cyl(-9.5, -7.0, 1.6, 8.0), '0.1 0.1 0.1'))                       # the hole for the plug's pin
 
+def block_models(path):
+    """Plain blocks for parts KiCad's 3D library has no model of (board.MODELS entries given as
+    (x, y, z mm, 'r g b')): centred on the model origin, standing on z = 0. VRML units are 0.1 in."""
+    for ref, (spec, _) in (C('MODELS') or {}).items():
+        if isinstance(spec, str): continue
+        sx, sy, sz, rgb = spec; u = lambda v: v / 2.54
+        v = [(x, y, z) for x in (-sx / 2, sx / 2) for y in (-sy / 2, sy / 2) for z in (0, sz)]
+        faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        pts = ', '.join(f'{u(x):.4f} {u(y):.4f} {u(z):.4f}' for x, y, z in v)
+        idx = ' '.join(' '.join(map(str, fc)) + ' -1' for fc in faces)
+        os.makedirs(os.path.join(path, '3d'), exist_ok=True)
+        with open(os.path.join(path, '3d', f'block-{ref}.wrl'), 'w') as out:
+            out.write('#VRML V2.0 utf8\n# A plain block standing in for a part with no KiCad model. Drawn for the LIFE units.\n'
+                      f'Shape {{ appearance Appearance {{ material Material {{ diffuseColor {rgb} specularColor 0.2 0.2 0.2 shininess 0.2 }} }}\n'
+                      f'  geometry IndexedFaceSet {{ solid FALSE coord Coordinate {{ point [ {pts} ] }} coordIndex [ {idx} ] }} }}\n')
+
 def no_via_area(b, f, margin=0.3):
     """Keep jumper holes out from under IC sockets, connectors and other parts."""
     bb = f.GetBoundingBox(False)
@@ -249,6 +270,11 @@ def place(out):
             m.m_Filename = '${KICAD10_3DMODEL_DIR}/Package_DIP.3dshapes/' + name[:-len('_Socket')] + '.step'
             m.m_Offset = pcbnew.VECTOR3D(0, 0, SOCKET_Z)
             f.Models().append(m)
+        if ref in (C('MODELS') or {}):                    # a chip seated in its socket, for the renders
+            path, (dx, dy, dz) = C('MODELS')[ref]           # a library model, or (x, y, z mm, colour): a plain block
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = '${KICAD10_3DMODEL_DIR}/' + path if isinstance(path, str) else f'${{KIPRJMOD}}/3d/block-{ref}.wrl'
+            m.m_Offset = pcbnew.VECTOR3D(dx, dy, dz); f.Models().append(m)
         if name != 'RCA' and HOME_PADS: home_pads(f)
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
@@ -262,15 +288,15 @@ def place(out):
         if ref in FLIPS: flip(f)
         for pad in f.Pads():
             num = pad.GetNumber()
-            if not num.isdigit(): continue
-            n = p['nets'].get(int(num)) or power_pins(p['type']).get(int(num))
+            if not num.isdigit() and num not in p['nets']: continue   # mounting pads and the like
+            n = p['nets'].get(pad_key(num)) or power_pins(p['type']).get(pad_key(num))
             if n is None: raise SystemExit(f'{ref} pad {num} not in netlist')
             if n != 'NC': pad.SetNet(net(n))
         b.Add(f)
     # each bypass capacitor sits beside its IC's supply pin: above a top-row pin, below a bottom-row one
     fps = {f.GetReference(): f for f in b.GetFootprints()}
     for c, (ic, _, pin) in byp.items():
-        if ic not in fps: continue
+        if ic not in fps or c in PLACE: continue          # a board may place a bypass capacitor itself
         f = fps[ic]; pad = f.FindPadByNumber(pin); pp = pad.GetPosition()
         top = pp.y < f.GetPosition().y - MM(1)
         cx = pcbnew.ToMM(pp.x) - 2.5; cy = pcbnew.ToMM(pp.y) + (-5.5 if top else 5.5)
@@ -287,6 +313,7 @@ def place(out):
         s.SetStart(pcbnew.VECTOR2I(MM(x0), MM(y0))); s.SetEnd(pcbnew.VECTOR2I(MM(x1), MM(y1))); s.SetWidth(MM(0.1)); b.Add(s)
     pcbnew.SaveBoard(out, b)
     rca_model(os.path.join(os.path.dirname(os.path.abspath(out)), '3d', RCA_MODEL))
+    block_models(os.path.dirname(os.path.abspath(out)))
     return b
 
 def rules(b):
@@ -406,6 +433,7 @@ if __name__ == '__main__':
         out = sys.argv[4]
         pcbnew.SaveBoard(out, b)
         rca_model(os.path.join(os.path.dirname(os.path.abspath(out)), '3d', RCA_MODEL))
+        block_models(os.path.dirname(os.path.abspath(out)))
         tracks = [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK']
         vias = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
         stats = dict(style=STYLE, board=_B or '', name=C('NAME'), width_mm=W, height_mm=H,
@@ -436,8 +464,8 @@ if __name__ == '__main__':
             p = schem.P.get(f.GetReference())
             if not p: continue
             for pad in f.Pads():
-                if not pad.GetNumber().isdigit(): continue
-                k = int(pad.GetNumber())
+                if not pad.GetNumber().isdigit() and pad.GetNumber() not in p['nets']: continue
+                k = pad_key(pad.GetNumber())
                 want = p['nets'].get(k) or power_pins(p['type']).get(k); got = pad.GetNetname() or 'NC'
                 n += 1
                 if want != got: bad += 1; print('MISMATCH', f.GetReference(), k, want, got)
