@@ -32,6 +32,12 @@ six-band rule above stays the default.
 LIFE-0 is black and white: no ages, keys 0 and 1 as above, key 2 inverts the
 picture, and there is no key 3. Its three keys sit on EF2–EF4.
 
+## Add-on cards
+
+`cards/cosmac-vdp/` is a modern video card for any 1802 system: DVI output,
+switchable resolutions, text, tiles and bitmaps, on a generic 20-pin header.
+Its specification (`SPEC.md`, v0.1 draft) comes first; an RP2350 build follows.
+
 ## Building
 
 The dev container (VS Code with the Dev Containers extension, or GitHub
