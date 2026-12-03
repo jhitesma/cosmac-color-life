@@ -6,14 +6,14 @@ emulator that runs in the browser, a schematic and a bill of materials.
 
 | Unit   | Video                              | Life field | Status                         |
 |--------|------------------------------------|------------|--------------------------------|
-| LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev B: ROM, emulator, schematic, BOM |
+| LIFE-1 | CDP1864C + 74LS colour board (PAL) | 32 × 24    | Rev C: ROM, emulator, schematic, BOM, two KiCad boards |
 | LIFE-2 | CDP1869/1870 VIS (NTSC)            | 40 × 24    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 | LIFE-3 | TMS9918A (NTSC) / 9929A (PAL)      | 64 × 48    | Rev A: ROM, emulator, schematic, BOM, routed KiCad PCB |
 
-The site, with the comparison and all three running units, is published to
+The site, with the comparison and all four running units, is published to
 GitHub Pages from `main`.
 
-## The rules all three follow
+## The rules the colour units follow
 
 The unit powers on and runs Life from ROM. Cells are coloured by age:
 1 green, 2 yellow, 3–4 red, 5–8 violet, 9–15 aqua, 16+ white. Keypad:
@@ -28,6 +28,9 @@ On LIFE-2 the VIS's full-strength colours would hide a cell on a matching
 background, so the background is drawn as a half-tone checker in dead cells.
 LIFE-3 uses key 4 for a fine age ramp (every age 1–15 its own colour); the
 six-band rule above stays the default.
+
+LIFE-0 is black and white: no ages, keys 0 and 1 as above, key 2 inverts the
+picture, and there is no key 3. Its three keys sit on EF2–EF4.
 
 ## Building
 
@@ -60,6 +63,7 @@ make tools   # show toolchain versions
 ```
 tools/asm1802.py          two-pass 1802 assembler (short-branch page checks)
 tools/pcb.py, make_pcb.sh KiCad board flow shared by the units (hw/board.py: size, placement)
+variants/cdp1861/         LIFE-0: same layout
 variants/cdp1864/         LIFE-1
   rom/life.asm            Life ROM, 1802 assembly
   emu/core.js             1802 + CDP1864 + colour board + keypad emulator
@@ -74,16 +78,17 @@ site/index.html           comparison landing page
 
 ## Revisions
 
-Hardware revisions are tagged: `rev-a` is LIFE-1 as first designed, and
+Hardware revisions are tagged: `rev-a` is LIFE-1 as first designed,
 `rev-b` is LIFE-1 corrected against RCA's CDP1864C data sheet (PAL timing,
-control codes, the 29-cycle interrupt rule, blanking, decoupling). LIFE-2 and
-LIFE-3 are tagged `life2-rev-a`, `life3-rev-a`, `life3-rev-b`, ... Commit
+control codes, the 29-cycle interrupt rule, blanking, decoupling), and `rev-c`
+is the same circuit split over a computer board and a colour board. LIFE-0, LIFE-2
+and LIFE-3 are tagged `life0-rev-a`, `life2-rev-a`, `life3-rev-a`, ... Commit
 messages list what changed and why.
 
 ## Data sheets
 
-The designs follow the RCA CDP1802, CDP1864C and CDP1869/1870/1876 data
-sheets and TI's TMS9918A documentation. They are referenced, not included.
+The designs follow the RCA CDP1802, CDP1861C, CDP1864C and CDP1869/1870/1876
+data sheets and TI's TMS9918A documentation. They are referenced, not included.
 
 ## Status
 

@@ -3,12 +3,13 @@
 # (single-sided: top-layer runs become wire jumpers), pour ground, check every
 # pad against the netlist, DRC (fails on any error or unconnected net), then
 # fab files and 3D renders. The unit's hw/board.py names the files.
-#   Usage: tools/make_pcb.sh HWDIR double|single OUTDIR BUILDDIR
+#   Usage: [PCB_BOARD=name] tools/make_pcb.sh HWDIR double|single OUTDIR BUILDDIR
+#   (PCB_BOARD picks one board of a unit whose hw/board.py lists several in BOARDS)
 set -eo pipefail
 HW=$1; STYLE=$2; OUT=$3; B=$4
 export PCB_STYLE=$STYLE PCB_HW=$HW
 PY=${PY:-python3}
-N=$($PY -c "import sys; sys.path.insert(0, '$HW'); import board; print(board.NAME)")
+N=$($PY -c "import sys, os; sys.path.insert(0, '$HW'); import board; b = os.environ.get('PCB_BOARD'); print(board.BOARDS[b]['NAME'] if b else board.NAME)")
 q() { grep -v -E 'wxApp|swig/python' || true; }
 mkdir -p "$OUT" "$B"
 if [ -z "$PCB_REEXPORT" ]; then          # PCB_REEXPORT=1: keep the routed board, redo the checks and outputs

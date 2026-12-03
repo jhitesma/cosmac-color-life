@@ -203,6 +203,42 @@ the netlist, DRC 0 errors, Gerbers and 3D renders on the LIFE-2 page.
 trimmers (C5 uses a 7.5 mm disc footprint); a single-sided LIFE-2 board (after
 Q-16's lessons); hand review of the two oscillators' routing.
 
+### Q-19 · Modern, easy-to-build boards for LIFE-0 and LIFE-3
+**Raised 2026-12-03 (user):** besides the period boards, a version of LIFE-0
+and LIFE-3 that is easy to manufacture and source today, since those are the
+two the user may build (LIFE-0 first: the CDP1861 is the one video chip on hand).
+**Action:** a second board style in tools/pcb.py: standard board-house rules
+(about 0.25 mm tracks, 0.2 mm clearance, plated holes, small board), current
+parts where pin-compatible (AT28C16 EEPROM for the 2716, a CMOS 6264/62256
+such as the AS6C6264/AS6C62256, a 3.579545 MHz can oscillator halved where
+the period crystal is hard to find), a DC barrel jack, ICSP-free (EEPROM in a
+socket). Keep the netlist the same where possible so the ROM and tests hold.
+
+### Q-20 · LIFE-0 Rev A: open items
+- Speed: 2.0 s per generation (2048 cells in half the CPU time). A faster
+  COMPUTE (e.g. byte-wise neighbour counting with lookup tables) is a candidate.
+- Video levels: 470 Ω / 1 kΩ into 75 Ω assume ideal outputs; the 1861's are
+  weak. Measure; add an emitter follower if needed.
+- Crystal: 1.76064 MHz per the data sheet is hard to buy now; the modern board
+  (Q-19) can halve a 3.579545 MHz oscillator, which the data sheet also lists.
+- The ROM image is meant to run on the user's ELF II with an 1861 for an early
+  hardware check (keys: only EF4 = INPUT reaches it, as key 2).
+
+### Q-21 · LIFE-1 PCB
+**Progress 2026-12-03:** one board with 42 ICs at the period home-etch rules
+(0.8 mm tracks, 0.5 mm clearance, big pads, nothing between IC pins) did not
+route: Freerouting stalled near 47 unrouted at SPREAD 1.12 and again at 1.25.
+With the user's OK the netlist became Rev C: the same circuit on two boards,
+the computer board (60 parts) and the colour board (54), joined pin for pin by
+a 40-way ribbon, J3 to J4 (2 +5 V, 3 GND, 35 signals). tools/pcb.py now builds
+several boards per unit (BOARDS in hw/board.py, PCB_BOARD picks one).
+Still not routed at those rules: computer board 12 unrouted after 40 passes,
+colour board about 15.
+**Open (user):** loosen the rules for LIFE-1's board-house boards (e.g. 0.3-0.4 mm
+tracks with one track between IC pins, as 1979 commercial boards did), or keep
+them and try a hand-guided placement / longer routing / a third board.
+Rev C is not tagged until its boards route.
+
 ## ⚪ Minor
 
 ### Q-08 · Custom domain HTTPS

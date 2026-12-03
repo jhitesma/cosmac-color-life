@@ -31,12 +31,15 @@ SINGLE = STYLE == 'single'
 HERE = os.path.abspath(os.environ.get('PCB_HW') or sys.exit('set PCB_HW to the unit\'s hw directory'))
 sys.path.insert(0, HERE)
 import schem                                     # P (parts, nets), TYPES, BYP
-import board                                     # NAME, W0, H0, SPREAD, PLACE
+import board                                     # NAME, W0, H0, SPREAD, PLACE (or BOARDS of them)
+_B = os.environ.get('PCB_BOARD')                 # a unit split over several boards: which one
+def C(key, default=None):
+    return board.BOARDS[_B].get(key, default) if _B else getattr(board, key, default)
 
 FP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
-SPREAD = board.SPREAD                            # placement scale: room between rows and chips for wide tracks
-W, H = round(board.W0 * SPREAD), round(board.H0 * SPREAD)   # board outline, mm
+SPREAD = C('SPREAD')                            # placement scale: room between rows and chips for wide tracks
+W, H = round(C('W0') * SPREAD), round(C('H0') * SPREAD)   # board outline, mm
 POWER = ('+5V', 'GND', '+9V')
 SIG_W, PWR_W, CLR = 0.8, 1.5, 0.5                # home-etch rules, mm
 HOLE_D, HOLE_DRILL = 1.6, 0.8                    # jumper holes (Freerouting's vias), for 0.6 mm wire
@@ -50,7 +53,7 @@ def dip_pins(typ):
 
 def fp_for(ref, p):
     t = p['type']
-    if hasattr(board, 'FOOTPRINTS') and ref in board.FOOTPRINTS: return board.FOOTPRINTS[ref]
+    if ref in (C('FOOTPRINTS') or {}): return C('FOOTPRINTS')[ref]
     if t[:2] in ('CD', 'TM', 'MM', '74') or t[0].isdigit() and t not in ('2PIN', '7805'):
         n = dip_pins(t)                          # every IC is a DIP in a socket: 0.6" from 24 pins up
         return 'Package_DIP', f'DIP-{n}_W{15.24 if n >= 24 else 7.62}mm_Socket'
@@ -76,7 +79,8 @@ def fp_for(ref, p):
         return 'Capacitor_THT', 'C_Disc_D5.0mm_W2.5mm_P5.00mm'
     raise ValueError(ref)
 
-PLACE = board.PLACE
+PLACE = C('PLACE')
+EDGE = C('EDGE')                                 # connectors on the right edge (default: every J but an RCA jack)
 SOCKET_Z = 3.0                                   # mm the IC sits above the board in its socket
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
 
@@ -223,7 +227,9 @@ def place(out):
             ni = pcbnew.NETINFO_ITEM(b, n); b.Add(ni); nets[n] = ni
         return nets[n]
     byp = {c: at.split() for c, at in schem.BYP if len(at.split()) == 3}   # C10 -> ['U1', 'VDD', '40']
+    mine = set(PLACE) | {c for c, (ic, _, _) in byp.items() if ic in PLACE}
     for ref, p in schem.P.items():
+        if _B and ref not in mine: continue                # on another of the unit's boards
         lib, name = fp_for(ref, p)
         f = rca_footprint(b) if name == 'RCA' else load(lib, name)
         f.SetReference(ref); f.SetValue(p['value'])
@@ -237,9 +243,10 @@ def place(out):
         if ref not in PLACE and ref not in byp: raise SystemExit(f'no placement for {ref}')
         x, y, rot = PLACE.get(ref, (0, 0, 0))
         if p['type'] == 'RCA': x = W                       # the jack's front face sits on the board edge
-        elif ref.startswith('J'): x = W - 6                # edge connectors stay at the edge
+        elif ref in (EDGE if EDGE is not None else [r for r in PLACE if r.startswith('J')]):
+            x = W - 6; y = y * SPREAD                      # edge connectors stay at the edge
         else: x, y = x * SPREAD, y * SPREAD
-        if ref.startswith('J'): y = y * SPREAD
+        if p['type'] == 'RCA': y = y * SPREAD
         f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
         f.SetOrientationDegrees(rot)
         if ref in FLIPS: flip(f)
@@ -253,6 +260,7 @@ def place(out):
     # each bypass capacitor sits beside its IC's supply pin: above a top-row pin, below a bottom-row one
     fps = {f.GetReference(): f for f in b.GetFootprints()}
     for c, (ic, _, pin) in byp.items():
+        if ic not in fps: continue
         f = fps[ic]; pad = f.FindPadByNumber(pin); pp = pad.GetPosition()
         top = pp.y < f.GetPosition().y - MM(1)
         cx = pcbnew.ToMM(pp.x) - 2.5; cy = pcbnew.ToMM(pp.y) + (-5.5 if top else 5.5)
@@ -390,7 +398,7 @@ if __name__ == '__main__':
         rca_model(os.path.join(os.path.dirname(os.path.abspath(out)), '3d', RCA_MODEL))
         tracks = [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK']
         vias = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
-        stats = dict(style=STYLE, width_mm=W, height_mm=H,
+        stats = dict(style=STYLE, board=_B or '', name=C('NAME'), width_mm=W, height_mm=H,
                      layers='single-sided, bottom copper' if SINGLE else 'two layers, plated through holes', vias=len(vias), signal_mm=SIG_W, power_mm=PWR_W,
                      clearance_mm=CLR, jumpers=len({j['ref'].split('.')[0] for j in js}), jumper_wires=len(js),
                      jumper_mm=round(sum(j['length'] for j in js)),

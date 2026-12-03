@@ -49,7 +49,8 @@ pcb: pcb0 pcb1 pcb2 pcb3
 pcb0: schematic
 	tools/make_pcb.sh variants/cdp1861/hw double variants/cdp1861/hw/pcb $(B0)/pcb-double
 pcb1: schematic
-	tools/make_pcb.sh variants/cdp1864/hw double variants/cdp1864/hw/pcb $(B)/pcb-double
+	PCB_BOARD=main tools/make_pcb.sh variants/cdp1864/hw double variants/cdp1864/hw/pcb $(B)/pcb-main
+	PCB_BOARD=colour tools/make_pcb.sh variants/cdp1864/hw double variants/cdp1864/hw/pcb $(B)/pcb-colour
 pcb2: schematic
 	tools/make_pcb.sh variants/cdp1869-vis/hw double variants/cdp1869-vis/hw/pcb $(B2)/pcb-double
 pcb3: schematic

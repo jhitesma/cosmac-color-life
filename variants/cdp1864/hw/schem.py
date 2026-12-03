@@ -59,6 +59,7 @@ TYPES = {
  'LM323K': T([(1,'IN')],[(2,'OUT')],'GND 3 (case)'),
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN8': T([(1,'1'),(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8')],[],''),
+ 'CONN40': T([(i,str(i)) for i in range(1,41,2)],[(i,str(i)) for i in range(2,41,2)],''),
  'JP4': T([(1,'1'),(3,'3'),(5,'5'),(7,'7')],[(2,'2'),(4,'4'),(6,'6'),(8,'8')],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
@@ -175,6 +176,15 @@ for i, (ref, val, src, dst) in enumerate([('R10','220 Ω','FGR','VID_R'),('R11',
                                           ('R13','470 Ω','BGGO','VID_G'),('R14','220 Ω','FGB','VID_B'),('R15','470 Ω','BGBO','VID_B')]):
     part(ref, '2PIN', val, 'Video mixer, foreground' if val.startswith('220') else 'Video mixer, background at about half level', {1:src, 2:dst})
 
+
+# ---------------- Rev C: two boards joined by a 40-way ribbon ----------------
+# The computer board (sheets 1, 2, 4) and the colour expansion board (sheet 3) meet at
+# J3 and J4, 2 x 20 headers wired pin for pin. Grounds sit between the signal groups.
+LINK = ['+5V', 'GND', 'BUS0', 'BUS1', 'BUS2', 'BUS3', 'A0', 'A1', 'A2', 'A6', 'A7', 'A8', 'A9', 'A10',
+        '/MRD', '/MWR', '/MEMSTB', 'TPB', 'SC0', 'SC1', 'GND', 'CLK', '/LA0', '/LA1', '/LA2', '/LA3',
+        '/STEP', '/CLEAR', 'V_RED', 'V_GRN', 'V_BLU', '/BCKGND', 'PIX', 'BCK', 'ACT', 'GND', 'VID_R', 'VID_G', 'VID_B', '+5V']
+assert len(LINK) == 40 and len(set(LINK)) == 37
+
 # ---------------- sheet 4: keypad, power, monitor ----------------
 part('U37', 'MM74C922', 'MM74C922N', '16-key encoder with debounce', {
   1:'KY1', 2:'KY2', 3:'KY3', 4:'KY4', 11:'KX1', 10:'KX2', 8:'KX3', 7:'KX4', 5:'KOSC', 6:'KKBM', 13:'/INP2',
@@ -188,6 +198,9 @@ part('C6', '2PIN', '2.2 µF 25 V', 'Regulator input, tantalum', {1:'+9V', 2:'GND
 part('C7', '2PIN', '100 µF 10 V', 'Bulk decoupling, +5 V', {1:'+5V', 2:'GND'})
 part('J1', 'CONN8', '8-pin 0.156" header', 'To monitor chassis: 1 +9V, 2 GND, 3 R, 4 G, 5 B, 6 /CSYNC, 7 GND, 8 polarising key', {
   1:'+9V', 2:'GND', 3:'VID_R', 4:'VID_G', 5:'VID_B', 6:'/CSYNC', 7:'GND', 8:'NC'})
+
+part('J3', 'CONN40', '2 × 20 header', 'Computer board end of the 40-way ribbon to the colour board (pin 1 = +5 V)', {i+1: n for i, n in enumerate(LINK)})
+part('J4', 'CONN40', '2 × 20 header', 'Colour board end of the 40-way ribbon, wired pin for pin with J3', {i+1: n for i, n in enumerate(LINK)})
 
 BYP = []
 _n = 10
@@ -205,9 +218,9 @@ BYP += [('C8', 'RAM bulk'), ('C9', 'colour bulk'), ('C7', 'U38 out')]
 SHEETS = [
   ('1', 'CPU, clock, reset and video', [['U1'], ['U2'], ['U11', 'Y1', 'R1', 'C1', 'C2', 'R2', 'C3', 'D1', 'SW17', 'R3', 'R4', 'R5', 'RN1']]),
   ('2', 'Address latch, decoding, ROM and RAM', [['U4', 'U5', 'U7', 'U39'], ['U9', 'U6', 'U3'], ['U12', 'U14', 'U16', 'U18'], ['U13', 'U15', 'U17', 'U19']]),
-  ('3', 'Colour expansion board', [['U20', 'U21', 'U22', 'U23'], ['U42', 'U8', 'U24', 'U25', 'U36'], ['U26', 'U27', 'U40', 'U41'], ['U33', 'U32'],
+  ('3', 'Colour expansion board (its own board, on the ribbon at J4)', [['J4', 'U20', 'U21', 'U22', 'U23'], ['U42', 'U8', 'U24', 'U25', 'U36'], ['U26', 'U27', 'U40', 'U41'], ['U33', 'U32'],
                                     ['U28', 'JP1', 'RN2', 'U29', 'U30'], ['U31', 'U10', 'U34', 'U35', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15']]),
-  ('4', 'Keypad, power, decoupling and monitor connector', [['U37', 'C4', 'C5'], ['J2', 'U38', 'C6', 'J1']]),
+  ('4', 'Keypad, power, decoupling, monitor and colour board connectors', [['U37', 'C4', 'C5', 'J3'], ['J2', 'U38', 'C6', 'J1']]),
 ]
 
 # ---------------- connectivity check ----------------
@@ -327,7 +340,7 @@ def sheet(num, title, cols):
     W = max(x, 560); H = max(heights) + 70
     head = (f'<text class="ttl" x="10" y="22">{esc(title)}</text>'
             f'<g transform="translate({W-430},{H-62})"><rect class="bx" width="420" height="54"/><line class="pn" x1="0" y1="27" x2="420" y2="27"/><line class="pn" x1="320" y1="0" x2="320" y2="54"/>'
-            f'<text class="rf" x="8" y="19">LIFE-1 colour Life unit</text><text class="vl" x="328" y="19">Rev B</text>'
+            f'<text class="rf" x="8" y="19">LIFE-1 colour Life unit</text><text class="vl" x="328" y="19">Rev C</text>'
             f'<text class="vl" x="8" y="45">{esc(title)}</text><text class="vl" x="328" y="45">Sheet {num} of {len(SHEETS)}</text></g>')
     css = ('<style>svg.sch .bx{fill:none;stroke:currentColor;stroke-width:1.4}svg.sch .pn{stroke:currentColor;stroke-width:1.1}'
            'svg.sch .nm{font:11px "Share Tech Mono",monospace;fill:currentColor}svg.sch .no{font:9px "Share Tech Mono",monospace;fill:#888}'
@@ -370,7 +383,8 @@ def bom():
     rows += [dict(qty=16, refs='SW1–SW16', part='Key switch', desc='Front-panel keypad, keycaps 0–F (COSMAC layout)'),
              dict(qty=1, refs='—', part='Heatsink', desc='TO-3, for U38 on the rear panel'),
              dict(qty=1, refs='—', part='Monitor chassis', desc='13" PAL-standard colour monitor (15.625 kHz, 50 Hz), analogue RGB into 75 Ω, composite sync, +9 V 1.5 A low-voltage winding'),
-             dict(qty=1, refs='—', part='PCB', desc='Double-sided logic board, mounts behind the side panel')]
+             dict(qty=1, refs='—', part='Ribbon cable', desc='40-way, 0.05" pitch, about 15 cm, with two 2 × 20 IDC sockets: J3 to J4'),
+             dict(qty=2, refs='—', part='PCB', desc='Double-sided boards: the computer board, and the colour board beside it behind the side panel')]
     return rows
 
 if __name__ == '__main__':

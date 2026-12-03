@@ -88,7 +88,17 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 #bom td:first-child{text-align:right}#bom tr.cat td{text-align:left;font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
 .bomtools .copy{margin:0 0 10px}
 .copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
-@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.cols{grid-template-columns:minmax(0,1fr)}.grill{display:none}}
+.svc .wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(14px,2.5vw,28px);align-items:start}
+.mem{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.mem figure{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.mem figure b{color:var(--ink);font-weight:700}
+.mem canvas{image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000;max-width:100%}
+#ram{width:256px;aspect-ratio:1}#cram{width:256px;aspect-ratio:32/24}
+.mkey{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;align-items:center;margin-top:10px}
+.mkey i{width:14px;height:14px;border-radius:2px}.mkey span{color:var(--muted)}
+.board{margin:8px 0 6px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#c8c8d4}
+.board img{display:block;width:100%;height:auto}
+@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.svc .wide,.cols{grid-template-columns:minmax(0,1fr)}.grill{display:none}}
 @media(max-width:600px){#bom td:nth-child(2){white-space:normal}.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.key,.rocker::before{transition:none}}
 </style>
@@ -133,12 +143,28 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
     <h3>CDP1802 registers <span class="mono" id="where" style="font-weight:400;color:var(--muted)"></span></h3>
     <div class="regs" id="regs"></div>
   </div>
+  <div class="wide">
+    <div class="box">
+      <h3>Memory, live</h3>
+      <div class="mem">
+        <figure><canvas id="ram" width="64" height="64" aria-label="Map of the 4 KB program RAM, one dot per byte"></canvas><figcaption><b>Program RAM</b> <span class="mono">1000–1FFF</span>, one dot a byte</figcaption></figure>
+        <figure><canvas id="cram" width="32" height="24" aria-label="Colour RAM as the colour board holds it, one dot per cell"></canvas><figcaption><b>Colour RAM</b> <span class="mono">2000–2FFF</span>, one dot a cell</figcaption></figure>
+      </div>
+      <div class="mkey" id="mkey"></div>
+      <p class="note">Program RAM: 64 bytes to a row, brightness is the byte's value, tinted by what it holds. Untouched memory keeps the random contents the 2114s power up with. Colour RAM is write-only for the CPU: this is the board's own view of it, put back in cell order. Each cell shows its lane's colour when its LIT bit is set.</p>
+    </div>
+    <div class="box">
+      <h3>Where the time goes</h3>
+      <div class="stats" id="prof"></div>
+      <p class="note">Share of 1802 machine cycles over the last few seconds, by ROM routine. INT is the interrupt routine holding the CPU in step with the 192-line picture, about 62% of every field.</p>
+    </div>
+  </div>
 </section>
 </div></main>
 
 <section class="band manual"><div class="wrap">
 <h2>Hardware manual</h2>
-<p class="sub">The 1864 gives colour only once per 8 pixels across, which would limit a full-colour Life field to 8 cells wide. LIFE-1 adds a colour expansion board, built only from 74LS logic and 2114 RAM, that gives every 2-pixel pair its own colour. The 1864 still does the timing, DMA, interrupts, background colour and sync. This is Rev B, corrected against RCA's CDP1864C data sheet.</p>
+<p class="sub">The 1864 gives colour only once per 8 pixels across, which would limit a full-colour Life field to 8 cells wide. LIFE-1 adds a colour expansion board, built only from 74LS logic and 2114 RAM, that gives every 2-pixel pair its own colour. The 1864 still does the timing, DMA, interrupts, background colour and sync. This is Rev C: Rev B's circuit, corrected against RCA's CDP1864C data sheet, built as a computer board and a colour board joined by a ribbon.</p>
 <div class="fig" id="diag"></div>
 <div class="cols">
   <div>
@@ -175,7 +201,7 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <h3>The ROM</h3>
 <p style="max-width:75ch">On reset, the ROM seeds a random-number generator from the garbage the RAM powers up with, turns all bitmap pixels on, switches the display on and makes a 30% soup. Each generation slides 3-cell column sums along every row of the padded alive array. The cell's own state is part of that sum, so a total of 3 means alive next generation, and 4 means the cell keeps its current state. Ages go up to 16, then a 17-byte table turns age into a colour nibble. The keypad is polled once per row, between pictures. Keys 2 and 3 act straight away. Key 0 or 1 stops the generation in progress and redraws, so the counter appears or disappears within a fraction of a second. Key 3's colour change waits for the next generation, because the table is only read when the field is redrawn.</p>
 <h2 style="margin-top:40px">Schematic</h2>
-<p style="max-width:75ch">The schematic has four sheets, drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol. Sheet 4 shows the decoupling: a 0.1 µF capacitor at every IC supply pin.</p>
+<p style="max-width:75ch">The schematic has four sheets, drawn in net-label style: pins with matching labels are connected. Red labels are signals and green labels are power. A name starting with / is active low, and × marks a pin with no connection. Each part's power pins are listed under its symbol. Sheet 4 shows the decoupling: a 0.1 µF capacitor at every IC supply pin. This is Rev C: the same circuit as Rev B, built as two boards joined by a ribbon.</p>
 <div class="seg" id="sheets" role="group" aria-label="Schematic sheet"></div>
 <div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
 <div class="sheet scroll" id="sheet"></div>
@@ -189,12 +215,19 @@ pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mo
 <li>Colour RAM writes: the 74LS244 write buffers are enabled for the whole write cycle, and the RAM selects only while MWR is low. Data is still being driven when write ends, so there is no hold-time race.</li>
 <li>Logic levels: the data bus pull-ups are 10 kΩ to keep the load on the CMOS 1802 low. EF3 comes from a CD4049, a CMOS buffer, so it reaches the 1802's 3.5 V input threshold.</li>
 <li>Video: 220 Ω for foreground and 470 Ω for background into the monitor's 75 Ω inputs. That gives roughly 0.6 V and 0.35 V, using typical 74LS output figures, so trim the monitor's drive controls at bring-up. RCA's own composite network (Fig. 8) mixes the 1864's outputs with plain resistors in the same way.</li>
+<li>The two boards: J3 and J4 are 2 × 20 headers wired pin for pin over a 15 cm ribbon. It carries the low data bus, the address bits the colour RAM uses, the memory strobes, TPB, SC0 and SC1 for the DMA, the pixel clock, the lane selects, the background step and reset, the 1864's RGB, /BCKGND and the pixel and active signals, and the mixed R, G and B back to J1. Three of its wires are ground, spread between the signal groups, and two are +5 V; C9 is the colour board's bulk capacitor where the supply arrives.</li>
 <li>Decoupling, drawn on sheet 4: a 0.1 µF ceramic at every IC supply pin (both supply pins on the 1802), 10 µF tantalums at the RAM array and on the colour board, and 100 µF at the regulator. Supply current is about 1.2 A, mostly the twelve 2114s, so U38 is a 3 A LM323K.</li>
 </ul>
 <h2 style="margin-top:40px">Bill of materials</h2>
 <div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
 <div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
 <details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
+<div id="boardsec">
+<h2 style="margin-top:40px">The boards</h2>
+<p style="max-width:75ch">Rev C splits LIFE-1 into two boards, as a 1979 maker would have built it: the computer board, and the colour expansion board beside it behind the side panel, joined by a 40-way ribbon from J3 to J4. Both are two-layer boards with plated-through holes, laid out to period rules: wide tracks, big oval IC pads, nothing running between IC pins, and every IC in a socket. On the computer board, ROM, address latch, CPU and 1864 run along the top, the decoders and keypad encoder below them, the eight 2114s of program RAM in a row, and J3 and the LM323K (a TO-3 can bolted through to its heatsink) along the bottom. On the colour board, J4 is along the top, then colour RAM with its write buffers, the two latch stages and pixel counter (JP1 beside it), and the lane multiplexers and gating, with the video mixer whose R, G and B go back up the ribbon to J1. The layouts and routing come from the same netlist as the schematic, Freerouting routes them, and ground fills the spare copper on both sides. A check confirms that every pad carries the schematic's net, and KiCad's design-rule check passes with no errors.</p>
+<p class="note" style="max-width:75ch">Rev B was one board; with 42 ICs at these rules the autorouter could not finish it. The two-board split is the only change in Rev C: the circuit is the same, plus J3, J4 and the ribbon.</p>
+<div id="boards"></div>
+</div>
 <details><summary>ROM listing (1802 assembly, <span id="romsize"></span> bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
 <p class="note">A theoretical design: the parts are real and of the period, but this exact machine was never built. Emulation: 1802 instruction set with real cycle counts, the 1864's PAL timing, control codes and sync rules from its data sheet (the emulator counts any rule violation), colour board and keypad as described above.</p>
 </div></section>
@@ -316,6 +349,26 @@ function present(dt,t){
   }else{cx.imageSmoothingEnabled=false;cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);cx.globalAlpha=pwr;cx.drawImage(off,0,0,cv.width,cv.height);}
 }
 
+// ---- memory views
+const REG=[[0x000,0x600,[90,160,255],'Bitmap, read by DMA'],[0x600,0x900,[90,200,120],'Cell ages now'],[0x900,0xC00,[232,170,60],'Cell ages next'],
+           [0xC00,0xF74,[240,90,200],'Alive flags'],[0xF80,0x1000,[200,200,200],'Variables, stack']];
+$('mkey').innerHTML=REG.map(r=>`<i style="background:rgb(${r[2]})"></i><div>${r[3]} <span class="mono">${(0x1000+r[0]).toString(16).toUpperCase()}</span></div>`).join('')+`<i style="background:#555"></i><div>Unused</div>`;
+const rtint=new Uint8Array(4096*3);
+for(let a=0;a<4096;a++){let t=[110,110,110];for(const r of REG)if(a>=r[0]&&a<r[1])t=r[2];rtint.set(t,a*3);}
+const rc=$('ram').getContext('2d'),rimg=rc.createImageData(64,64),cc=$('cram').getContext('2d'),cimg=cc.createImageData(32,24);
+function memMap(){
+  const d=rimg.data,v=m.ram;
+  for(let a=0;a<4096;a++){const s=m.powered?.18+.82*v[a]/255:0,o=a*4,u=a*3;d[o]=rtint[u]*s;d[o+1]=rtint[u+1]*s;d[o+2]=rtint[u+2]*s;d[o+3]=255;}
+  rc.putImageData(rimg,0,0);
+  const e=cimg.data;
+  for(let y=0;y<24;y++)for(let x=0;x<32;x++){const nib=m.cram[(x&3)*256+y*8+(x>>2)],c=m.powered&&(nib&8)?FG[nib&7]:[16,16,16],o=(y*32+x)*4;
+    e[o]=c[0];e[o+1]=c[1];e[o+2]=c[2];e[o+3]=255;}
+  cc.putImageData(cimg,0,0);
+}
+const prof={};let profN=0;
+function sample(){const w=where(m.r[m.p])||'?';prof[w]=(prof[w]||0)+1;profN++;
+  if(profN>4000){for(const k in prof)prof[k]*=.5;profN*=.5;}}
+
 // ---- service panel
 const ROUT=[['RESET','RESET'],['INT','INTX'],['POLL','POLLX'],['START','START'],['LOOP','LOOP'],['SOUP','SOUP'],['COPY','COPY'],['RENDER','RENDER'],['COUNTER','COUNTER'],['COMPUTE','COMPUTE']].map(([n,l])=>[n,SYMS[l]]).sort((a,b)=>a[1]-b[1]);
 const where=pc=>{let r='';for(const [n,a] of ROUT)if(pc>=a)r=n;return pc<0x800?r:'';};
@@ -341,20 +394,25 @@ function stats(now){
   h+=`<div><b>D</b>${hx(m.d,2)}</div><div><b>DF</b>${m.df}</div><div><b>P</b>${hx(m.p,1)}</div><div><b>X</b>${hx(m.x,1)}</div>`;
   h+=`<div><b>T</b>${hx(m.t,2)}</div><div><b>IE</b>${m.ie}</div><div><b>Q</b>${m.q}</div><div><b>EF3</b>${m.key>=0?1:0}</div>`;
   $('regs').innerHTML=h;$('where').textContent='· in '+(where(pc)||'?');
+  const tot=Object.values(prof).reduce((a,b)=>a+b,0)||1;
+  $('prof').innerHTML=Object.entries(prof).sort((a,b)=>b[1]-a[1]).filter(e=>e[1]/tot>=.005)
+    .map(([k,n])=>`<span>${k}</span><span>${(100*n/tot).toFixed(1)}%</span>`).join('');
 }
 
 // ---- main loop
-let last=performance.now(),statT=0,owe=0;
-const CPS=LIFE1.CLOCK/8;
+let last=performance.now(),statT=0,memT=0,owe=0;
+const CPS=LIFE1.CLOCK/8,SLICE=500;
+function run(n){while(n>0){const s=Math.min(n,SLICE);m.run(s);n-=s;sample();}}
 function loop(t){
   const dt=Math.min(t-last,100);last=t;
   pwr+=((on?1:0)-pwr)*(1-Math.pow(on?.93:.8,dt/16.7));
   if(m.powered){
-    if(speed){owe+=dt/1000*CPS*speed;const n=Math.floor(owe);owe-=n;m.run(n);}
-    else{const t0=performance.now();do m.run(LIFE1.FRAME*4);while(performance.now()-t0<11);}
+    if(speed){owe+=dt/1000*CPS*speed;const n=Math.floor(owe);owe-=n;run(n);}
+    else{const t0=performance.now();do run(LIFE1.FRAME*4);while(performance.now()-t0<11);}
   }
   present(dt,t);
   if(t-statT>120){statT=t;stats(t);}
+  if(t-memT>200){memT=t;memMap();}
   requestAnimationFrame(loop);
 }
 // manual
@@ -379,6 +437,25 @@ const csv=['Qty,Reference,Part,Description',...ORDER.flatMap(c=>SCH.bom.filter(r
 $('cpybom').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
 $('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
 $('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+const BOARD=%%BOARD%%;
+const BLIST=!BOARD?[]:Array.isArray(BOARD)?BOARD:[BOARD];
+const BTITLE={'life1-main':'Computer board','life1-colour':'Colour board'};
+if(!BLIST.length)$('boardsec').hidden=true;
+else{
+  $('boards').innerHTML=BLIST.map((B,i)=>`<h3>${BTITLE[B.name]||B.name}</h3>
+  <table style="max-width:75ch"><tbody>${[['Size',`${B.width_mm} × ${B.height_mm} mm`],['Copper',B.layers],
+    ['Tracks',`${B.signal_mm} mm signals, ${B.power_mm} mm power, ${B.clearance_mm} mm clearance`],['Vias',`${B.vias}`]]
+    .map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+  <div class="seg" role="group" aria-label="${BTITLE[B.name]||B.name} view" data-n="${B.name}">
+    <button data-v="angle" aria-pressed="true">Angled</button><button data-v="top" aria-pressed="false">Top</button><button data-v="bottom" aria-pressed="false">Bottom</button></div>
+  <figure class="board"><img src="${B.name}-angle.jpg" width="1568" height="928" alt="3D render of the LIFE-1 ${(BTITLE[B.name]||B.name).toLowerCase()}, angled view" loading="lazy"></figure>
+  <p class="note"><a href="${B.name}-gerbers.zip" download>Gerber and drill files</a> (zip, for a board house).</p>`).join('')
+    +`<p class="note" style="max-width:75ch">Connections: J1 to the monitor chassis (+9 V in, RGB and composite sync out, on a 0.156" header) and J2 to the keypad, on the computer board's right edge. The images are KiCad's own 3D renders. Rev C: designed from data sheets, not yet built.</p>`;
+  const ALT={angle:'angled view',top:'top view',bottom:'bottom view, copper side'};
+  $('boards').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const g=b.parentElement,n=g.dataset.n,v=b.dataset.v;
+    const img=g.nextElementSibling.querySelector('img');img.src=`${n}-${v}.jpg`;img.alt=img.alt.replace(/, [^,]*$/,', '+ALT[v]);
+    g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+}
 $('diag').innerHTML=`<svg viewBox="0 0 900 270" role="img" aria-label="Block diagram: 1802, ROM, RAM, keypad on the bus; 1864 and the colour board feed the CRT">
 <style>.bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.ac{fill:var(--card);stroke:var(--red);stroke-width:2}.t{font:600 15px Archivo,sans-serif;fill:var(--ink)}.s{font:13px Archivo,sans-serif;fill:var(--muted)}.ln{stroke:var(--ink);stroke-width:2;fill:none}.lr{stroke:var(--red);stroke-width:2;fill:none}</style>
 <line class="ln" x1="40" y1="135" x2="610" y2="135"/><text class="s" x="402" y="127">address + data bus</text>

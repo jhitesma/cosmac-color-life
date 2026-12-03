@@ -25,7 +25,8 @@ def build_variant(name, glob, need_schem=True):
           .replace('%%LISTING%%', esc(lst)).replace('%%USED%%', str(rom['used'])).replace('%%SCHEM%%', esc(sch)))
     pcbdir = p('variants', name, 'hw', 'pcb')            # board renders, fab files and facts, when the unit has a PCB
     facts = [os.path.join(pcbdir, f) for f in (os.listdir(pcbdir) if os.path.isdir(pcbdir) else []) if f.endswith('-board.json')]
-    s = s.replace('%%BOARD%%', esc(json.load(open(facts[0])) if facts else None))
+    boards = [json.load(open(f)) for f in sorted(facts)]       # a unit on several boards gets a list
+    s = s.replace('%%BOARD%%', esc(boards[0] if len(boards) == 1 else boards or None))
     s = s.replace('<main class="band"><div class="wrap">',
                   '<main class="band"><div class="wrap"><p style="margin:0 0 14px"><a href="../" style="color:inherit">← All four units</a></p>', 1)
     assert '%%' not in s, 'unfilled placeholder'
