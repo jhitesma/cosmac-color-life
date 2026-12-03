@@ -55,6 +55,8 @@ def fp_for(ref, p):
         n = dip_pins(t)                          # every IC is a DIP in a socket: 0.6" from 24 pins up
         return 'Package_DIP', f'DIP-{n}_W{15.24 if n >= 24 else 7.62}mm_Socket'
     if t == '7805': return 'Package_TO_SOT_THT', 'TO-220-3_Vertical'
+    if t == 'LM323K': return 'Package_TO_SOT_THT', 'TO-3'
+    if t == 'JP4': return 'Connector_PinHeader_2.54mm', 'PinHeader_2x04_P2.54mm_Vertical'
     if t == 'NPN': return 'Package_TO_SOT_THT', 'TO-92_Inline_Wide'
     if t == 'SIP9': return 'Resistor_THT', 'R_Array_SIP9'
     if t == 'POT': return 'Potentiometer_THT', 'Potentiometer_Piher_PT-10-V10_Vertical'
@@ -94,7 +96,7 @@ def power_pins(typ):
     for item in schem.TYPES[typ]['P'].split(' · '):
         if not item: continue
         name, *nums = item.replace(',', ' ').split()
-        for n in nums:
+        for n in (n for n in nums if n.isdigit()):          # 'GND 3 (case)': pad 3 is the case
             out[int(n)] = '+5V' if name in ('VCC', 'VDD') else 'GND' if name in ('VSS', 'GND') else 'NC'
     return out
 
@@ -119,16 +121,20 @@ def home_pads(f):
         if p.GetShape(ALL) == pcbnew.PAD_SHAPE_OVAL and p.GetDrillSizeX() != p.GetDrillSizeY():
             continue                                         # slotted pads keep their own shape
         pos = p.GetFPRelativePosition()
-        near = min(((q.GetFPRelativePosition() - pos) for q in pads if q is not p),
-                   key=lambda v: math.hypot(v.x, v.y), default=None)
+        others = [q.GetFPRelativePosition() - pos for q in pads if q is not p]
+        near = min(others, key=lambda v: math.hypot(v.x, v.y), default=None)
         d = max(p.GetDrillSizeX(), MM(0.9)) / 1e6
-        if near is not None and math.hypot(near.x, near.y) <= MM(2.6):
+        close = [v for v in others if math.hypot(v.x, v.y) <= MM(2.6)]
+        if close and any(abs(v.x) > abs(v.y) for v in close) and any(abs(v.y) > abs(v.x) for v in close):
+            set_pad(p, pcbnew.PAD_SHAPE_CIRCLE, 1.7, 1.7, d)    # pins on a 0.1" grid both ways (2-row header)
+        elif near is not None and math.hypot(near.x, near.y) <= MM(2.6):
             along_x = abs(near.x) > abs(near.y)
             w, h = (1.7, 2.6) if along_x else (2.6, 1.7)
             cur = p.GetSize(ALL)
             set_pad(p, pcbnew.PAD_SHAPE_OVAL, max(w, cur.x / 1e6 if not along_x else 0), max(h, cur.y / 1e6 if along_x else 0), d)
         else:
             cur = p.GetSize(ALL); s = max(2.4, cur.x / 1e6, cur.y / 1e6)
+            if near is not None: s = min(s, math.hypot(near.x, near.y) / 1e6 - 2 * CLR)   # never into the neighbour
             shape = pcbnew.PAD_SHAPE_RECT if p.GetShape(ALL) == pcbnew.PAD_SHAPE_RECT else pcbnew.PAD_SHAPE_CIRCLE
             set_pad(p, shape, s, s, d)
 
@@ -395,6 +401,17 @@ if __name__ == '__main__':
             f.write('ref,net,x0_mm,y0_mm,x1_mm,y1_mm,length_mm\n')
             for j in js: f.write(f"{j['ref']},{j['net']},{j['x0']},{j['y0']},{j['x1']},{j['y1']},{j['length']}\n")
         print('routed board', out, len(tracks), 'tracks,', stats['jumpers'], 'wire jumpers,', len(js), 'wire runs')
+    elif cmd == 'turn':
+        # turn named two-pin parts end for end in a routed board (pads trade places, so each
+        # lands on the other's copper) and give the pads the schematic's nets: used once to
+        # correct diodes routed with pin 1 = anode before the netlists used KiCad's pin 1 = cathode
+        b = pcbnew.LoadBoard(sys.argv[2])
+        for f in b.GetFootprints():
+            if f.GetReference() not in sys.argv[3:]: continue
+            flip(f); p = schem.P[f.GetReference()]
+            for pad in f.Pads(): pad.SetNet(b.FindNet(p['nets'][int(pad.GetNumber())]))
+            print('turned', f.GetReference())
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(sys.argv[2], b)
     elif cmd == 'check':
         b = pcbnew.LoadBoard(sys.argv[2]); bad = n = 0
         for f in b.GetFootprints():

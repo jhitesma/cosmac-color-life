@@ -11,6 +11,7 @@ PY=${PY:-python3}
 N=$($PY -c "import sys; sys.path.insert(0, '$HW'); import board; print(board.NAME)")
 q() { grep -v -E 'wxApp|swig/python' || true; }
 mkdir -p "$OUT" "$B"
+if [ -z "$PCB_REEXPORT" ]; then          # PCB_REEXPORT=1: keep the routed board, redo the checks and outputs
 $PY tools/pcb.py place "$B/$N-placed.kicad_pcb" 2>&1 | q
 $PY tools/pcb.py dsn "$B/$N-placed.kicad_pcb" "$B/$N.dsn" 2>&1 | q
 # Freerouting: analytics off; single-sided jumpers are costly, no automatic neck-down
@@ -20,6 +21,7 @@ COST=$([ "$STYLE" = single ] && echo 120 || echo 50)
    --usage_and_diagnostic_data.disable_analytics=true > freerouting.log 2>&1)
 grep -E "Optimization was completed" "$B/freerouting.log" | sed 's/.*\] //' || true
 $PY tools/pcb.py ses "$B/$N-placed.kicad_pcb" "$B/$N.ses" "$OUT/$N.kicad_pcb" 2>&1 | q
+fi
 $PY tools/pcb.py check "$OUT/$N.kicad_pcb" 2>&1 | q
 kicad-cli pcb drc --severity-error --exit-code-violations --format json -o "$B/drc.json" "$OUT/$N.kicad_pcb"
 rm -rf "$B/gerbers" && mkdir -p "$B/gerbers"

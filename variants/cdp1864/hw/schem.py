@@ -56,7 +56,7 @@ TYPES = {
              [(2,'/A'),(4,'/B'),(6,'/C'),(10,'/D'),(12,'/E'),(15,'/F')], 'VDD 1 · VSS 8 · NC 13, 16'),
  'MM74C922': T([(1,'Y1'),(2,'Y2'),(3,'Y3'),(4,'Y4'),(11,'X1'),(10,'X2'),(8,'X3'),(7,'X4'),(5,'OSC'),(6,'KBM'),(13,'/OE')],
                [(17,'A'),(16,'B'),(15,'C'),(14,'D'),(12,'DA')], 'VCC 18 · GND 9'),
- 'LM323K': T([(1,'IN')],[(2,'OUT')],'GND case'),
+ 'LM323K': T([(1,'IN')],[(2,'OUT')],'GND 3 (case)'),
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN8': T([(1,'1'),(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8')],[],''),
  'JP4': T([(1,'1'),(3,'3'),(5,'5'),(7,'7')],[(2,'2'),(4,'4'),(6,'6'),(8,'8')],''),
@@ -88,7 +88,7 @@ part('U2', 'CDP1864', 'CDP1864CE', 'COS/MOS PAL colour TV interface, 312-line no
   31:'NC', 32:'NC', 33:'GND', 25:'NC', 26:'/BCKGND', 39:'NC'})
 part('R2', '2PIN', '10 kΩ', 'Power-on reset', {1:'+5V', 2:'/RESET'})
 part('C3', '2PIN', '10 µF 16 V', 'Power-on reset, tantalum', {1:'/RESET', 2:'GND'})
-part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'/RESET', 2:'+5V'})
+part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'+5V', 2:'/RESET'})
 part('SW17', '2PIN', 'Pushbutton', 'Service reset, inside rear cover', {1:'/RESET', 2:'GND'})
 part('R3', '2PIN', '10 kΩ', 'Pull-up', {1:'+5V', 2:'/DMAIN'})
 part('R4', '2PIN', '10 kΩ', 'Pull-up', {1:'+5V', 2:'/EF2'})
@@ -251,8 +251,8 @@ def sym2(ref, x, y):
         wire(sx - STUB, mx - 10); wire(mx + 10, sx + sw + STUB)
         o.append(f'<line class="bx" x1="{mx-10}" y1="{cy-9}" x2="{mx-10}" y2="{cy+9}"/><line class="bx" x1="{mx+10}" y1="{cy-9}" x2="{mx+10}" y2="{cy+9}"/><rect class="bx" x="{mx-6}" y="{cy-11}" width="12" height="22"/>')
     elif k == 'D':
-        wire(sx - STUB, mx - 8); wire(mx + 8, sx + sw + STUB)
-        o.append(f'<path class="bx" d="M{mx-8} {cy-8}L{mx+8} {cy}L{mx-8} {cy+8}Z"/><line class="bx" x1="{mx+8}" y1="{cy-8}" x2="{mx+8}" y2="{cy+8}"/>')
+        wire(sx - STUB, mx - 8); wire(mx + 8, sx + sw + STUB)          # pin 1 = cathode (bar), pin 2 = anode
+        o.append(f'<path class="bx" d="M{mx+8} {cy-8}L{mx-8} {cy}L{mx+8} {cy+8}Z"/><line class="bx" x1="{mx-8}" y1="{cy-8}" x2="{mx-8}" y2="{cy+8}"/>')
     else:   # switch
         wire(sx - STUB, mx - 14); wire(mx + 14, sx + sw + STUB)
         o.append(f'<circle class="bx" cx="{mx-14}" cy="{cy}" r="2.5"/><circle class="bx" cx="{mx+14}" cy="{cy}" r="2.5"/><line class="bx" x1="{mx-12}" y1="{cy-3}" x2="{mx+13}" y2="{cy-11}"/>')

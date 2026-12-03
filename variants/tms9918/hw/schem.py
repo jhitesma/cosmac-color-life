@@ -84,7 +84,7 @@ part('U10', '74HCT74', '74HCT74', 'CPU clock: VDP CPUCLK 3.58 MHz ÷ 2 = 1.79 MH
   2:'/CLK', 3:'CPUCLK', 1:'+5V', 4:'+5V', 5:'CLK', 6:'/CLK', 12:'GND', 11:'GND', 13:'+5V', 10:'+5V', 9:'NC', 8:'NC'})
 part('R1', '2PIN', '10 kΩ', 'Power-on reset', {1:'+5V', 2:'/CLEAR'})
 part('C1', '2PIN', '10 µF 16 V', 'Power-on reset, tantalum', {1:'/CLEAR', 2:'GND'})
-part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'/CLEAR', 2:'+5V'})
+part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'+5V', 2:'/CLEAR'})
 part('SW17', '2PIN', 'Pushbutton', 'Service reset, inside rear cover', {1:'/CLEAR', 2:'GND'})
 part('RN1', 'SIP9', '10 kΩ × 8', 'Bussed SIP, data bus pull-ups (2716 TTL highs into the CMOS 1802)', {1:'+5V', **{2+i: BUS[i] for i in range(8)}})
 part('RN2', 'SIP9', '10 kΩ × 8', 'Bussed SIP, pull-ups: unused 1802 inputs, VDP /INT', {
@@ -294,8 +294,8 @@ def sym2(ref, x, y):
         wire(sx - STUB, mx - 10); wire(mx + 10, sx + sw + STUB)
         o.append(f'<line class="bx" x1="{mx-10}" y1="{cy-9}" x2="{mx-10}" y2="{cy+9}"/><line class="bx" x1="{mx+10}" y1="{cy-9}" x2="{mx+10}" y2="{cy+9}"/><rect class="bx" x="{mx-6}" y="{cy-11}" width="12" height="22"/>')
     elif k == 'D':
-        wire(sx - STUB, mx - 8); wire(mx + 8, sx + sw + STUB)
-        o.append(f'<path class="bx" d="M{mx-8} {cy-8}L{mx+8} {cy}L{mx-8} {cy+8}Z"/><line class="bx" x1="{mx+8}" y1="{cy-8}" x2="{mx+8}" y2="{cy+8}"/>')
+        wire(sx - STUB, mx - 8); wire(mx + 8, sx + sw + STUB)          # pin 1 = cathode (bar), pin 2 = anode
+        o.append(f'<path class="bx" d="M{mx+8} {cy-8}L{mx-8} {cy}L{mx+8} {cy+8}Z"/><line class="bx" x1="{mx-8}" y1="{cy-8}" x2="{mx-8}" y2="{cy+8}"/>')
     else:   # switch
         wire(sx - STUB, mx - 14); wire(mx + 14, sx + sw + STUB)
         o.append(f'<circle class="bx" cx="{mx-14}" cy="{cy}" r="2.5"/><circle class="bx" cx="{mx+14}" cy="{cy}" r="2.5"/><line class="bx" x1="{mx-12}" y1="{cy-3}" x2="{mx+13}" y2="{cy-11}"/>')
