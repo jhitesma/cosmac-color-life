@@ -225,10 +225,14 @@ J.B. Langston's TMS9918A card). Needs a netlist of its own; to scope with the us
 ### Q-20 · LIFE-0 Rev A: open items
 - Speed: 2.0 s per generation (2048 cells in half the CPU time). A faster
   COMPUTE (e.g. byte-wise neighbour counting with lookup tables) is a candidate.
-- Video levels: 470 Ω / 1 kΩ into 75 Ω assume ideal outputs; the 1861's are
-  weak. Measure; add an emitter follower if needed.
-- Crystal: 1.76064 MHz per the data sheet is hard to buy now; the modern board
-  (Q-19) can halve a 3.579545 MHz oscillator, which the data sheet also lists.
+- Video levels: **Resolved 2026-12-03 (Rev B):** the AVI ELF II's network,
+  proven with the 1861: 2.2 kΩ from VIDEO and from /COMP SYNC, 1 kΩ to ground.
+- Crystal: **Resolved 2026-12-03 (user pointed at the AVI ELF II):** the modern
+  board copies the AVI ELF II's clock exactly: 3.579545 MHz crystal in a two-gate
+  74LS00 oscillator (470 Ω bias, 18 pF; must be LS), ÷2 in a 74HC74 (must be HC),
+  10 kΩ pull-up and 330 pF on CLOCK; the 1861's /CLK from the flip-flop's /Q
+  rather than the 1802's XTAL pin, as on the AVI board. The period board keeps the
+  data sheet's 1.76064 MHz crystal on the 1802's oscillator (as on the VIP).
 - The ROM image is meant to run on the user's ELF II with an 1861 for an early
   hardware check (keys: only EF4 = INPUT reaches it, as key 2).
 

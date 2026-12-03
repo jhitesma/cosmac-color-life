@@ -40,14 +40,15 @@ TYPES = {
  '7805': T([(1,'IN'),(2,'GND')],[(3,'OUT')],''),
  '74HC74': T([(2,'1D'),(3,'1CLK'),(1,'/1CLR'),(4,'/1PRE'),(12,'2D'),(11,'2CLK'),(13,'/2CLR'),(10,'/2PRE')],
              [(5,'1Q'),(6,'/1Q'),(9,'2Q'),(8,'/2Q')], 'VCC 14 · GND 7'),
- 'OSC14': T([(1,'EN')],[(8,'OUT')],'VCC 14 · GND 7'),
+ '74LS00': T([(1,'1A'),(2,'1B'),(4,'2A'),(5,'2B'),(9,'3A'),(10,'3B'),(12,'4A'),(13,'4B')],
+             [(3,'1Y'),(6,'2Y'),(8,'3Y'),(11,'4Y')], 'VCC 14 · GND 7'),
  'JACK': T([(1,'TIP')],[(2,'SLEEVE'),(3,'SWITCH')],''),
  '2PIN': T([(1,'1')],[(2,'2')],''),
  'CONN2': T([(1,'1'),(2,'2')],[],''),
  'RCA': T([(1,'PIN')],[(2,'SLEEVE')],''),
  'SIP9': T([(1,'COM')],[(2,'2'),(3,'3'),(4,'4'),(5,'5'),(6,'6'),(7,'7'),(8,'8'),(9,'9')],''),
 }
-KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74'}
+KICAD = {'CDP1802':'CDP1802ACE', '6264':'HY6264AxP', '74HC373':'74LS373', '7805':'L7805', '74HC74':'74LS74', '74LS00':'74LS00'}
 
 P = {}
 def part(ref, typ, value, desc, nets):
@@ -75,8 +76,9 @@ part('D1', '2PIN', '1N4148', 'Reset discharge diode', {1:'+5V', 2:'/RESET'})
 part('SW4', '2PIN', 'Pushbutton', 'Reset', {1:'/RESET', 2:'GND'})
 part('RN1', 'SIP9', '10 kΩ × 8', 'Bussed SIP, pull-ups: the 1861\'s open-drain /INT and /DMAO, /DMA IN, the three keys', {
   1:'+5V', 2:'/INT', 3:'/DMAOUT', 4:'/DMAIN', 5:'/KEY0', 6:'/KEY1', 7:'/KEY2', 8:'NC', 9:'NC'})
-part('R3', '2PIN', '470 Ω', 'Video: dots into the 75 Ω load', {1:'VID', 2:'VIDEO'})
-part('R4', '2PIN', '1 kΩ', 'Video: composite sync into the 75 Ω load', {1:'/CSYNC', 2:'VIDEO'})
+part('R3', '2PIN', '2.2 kΩ', 'Video mixer: dots (values from the AVI ELF II, proven with the 1861\'s weak outputs)', {1:'VID', 2:'VIDEO'})
+part('R4', '2PIN', '2.2 kΩ', 'Video mixer: composite sync', {1:'/CSYNC', 2:'VIDEO'})
+part('R6', '2PIN', '1 kΩ', 'Video mixer: load, so the level holds with or without the monitor\'s 75 Ω', {1:'VIDEO', 2:'GND'})
 part('J2', 'RCA', 'RCJ-044', 'RCA jack, right angle, yellow: composite video out (Same Sky RCJ-044)', {1:'VIDEO', 2:'GND'})
 
 # ---------------- sheet 2: memory, keys, power ----------------
@@ -108,10 +110,25 @@ part('J1', 'CONN2', 'Molex KK 2-pin', 'Power in: 1 +7 to +12 V DC, 2 GND', {1:'+
 # an AS6C6264 SRAM go in the same sockets; power comes in on a 2.1 mm barrel jack.
 MODERN = os.environ.get('LIFE_NETLIST') == 'modern'
 if MODERN:
+    # The clock exactly as on the AVI ELF II reproduction (Rev D, A15/A16, Y1, R30-R32, C7,
+    # C10), which is known to start: a 3.579545 MHz crystal in a two-gate 74LS00 oscillator,
+    # each gate biased by 470 ohm feedback (this needs LS inputs; an HC gate will not bias
+    # this way), buffered by a third gate into a 74HC74 wired to toggle. Q is the 1802's
+    # CLOCK (with the AVI's 10k pull-up and 330 pF to ground); /Q, the inverted clock, drives
+    # the 1861's /CLK, so the 1802's XTAL pin is left open.
     for r in ('Y1', 'R1', 'C1', 'C2'): del P[r]
-    part('X1', 'OSC14', '3.579545 MHz', 'Crystal oscillator can, DIP-14 outline, 5 V (e.g. ECS-100AX-035)', {1:'+5V', 8:'OSC'})
-    part('U7', '74HC74', '74HC74', 'Divide by 2: 3.58 MHz oscillator to the 1802\'s 1.79 MHz clock (other half unused)', {
+    part('Y1', '2PIN', '3.579545 MHz', 'Colour-burst crystal, HC-49/U (e.g. Abracon AB-3.579545MHZ-B2)', {1:'XA', 2:'XB'})
+    part('U8', '74LS00', '74LS00', 'Crystal oscillator (gates 1, 2) and buffer (gate 3). Must be LS: the 470 Ω bias needs TTL inputs', {
+      1:'XA', 2:'XA', 3:'XM', 4:'XM', 5:'XM', 6:'XB', 9:'XB', 10:'XB', 8:'OSC', 12:'GND', 13:'GND', 11:'NC'})
+    part('R1', '2PIN', '470 Ω', 'Oscillator bias, gate 1', {1:'XA', 2:'XM'})
+    part('R7', '2PIN', '470 Ω', 'Oscillator bias, gate 2', {1:'XM', 2:'XB'})
+    part('C1', '2PIN', '18 pF', 'Oscillator', {1:'XA', 2:'GND'})
+    part('U7', '74HC74', '74HC74', 'Divide by 2: Q = 1802 CLOCK 1.79 MHz, /Q = 1861 /CLK (other half unused)', {
       2:'/CLKD', 3:'OSC', 1:'+5V', 4:'+5V', 5:'CLK', 6:'/CLKD', 12:'GND', 11:'GND', 13:'+5V', 10:'+5V', 9:'NC', 8:'NC'})
+    part('R8', '2PIN', '10 kΩ', 'CPU clock pull-up (as on the AVI ELF II)', {1:'+5V', 2:'CLK'})
+    part('C2', '2PIN', '330 pF', 'CPU clock edge shaping (as on the AVI ELF II)', {1:'CLK', 2:'GND'})
+    P['U1']['nets'][39] = 'NC'
+    P['U2']['nets'][1] = '/CLKD'
     P['U4'].update(value='AT28C16-15PU', desc='2 KB EEPROM, Life ROM, 0000–07FF (pin 21 is /WE, held high)')
     P['U5'].update(value='AS6C6264-55PCN', desc='8 KB static RAM, 2 KB used at 0800–0FFF (CE2 = A11)')
     del P['J1']
@@ -132,7 +149,7 @@ for ref in sorted([r for r in P if r[0] in 'UX' and r != 'U6'], key=lambda r: (r
 BYP += [('C5', 'U6 out')]
 
 SHEETS = [
-  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['X1', 'U7'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'J2']]),
+  ('1', 'CPU, clock, reset and video', [['U1'], ['U2'] + (['Y1', 'U8', 'R1', 'R7', 'C1', 'U7', 'R8', 'C2'] if MODERN else ['Y1', 'R1', 'C1', 'C2']), ['R2', 'C3', 'D1', 'SW4', 'RN1', 'R3', 'R4', 'R6', 'J2']]),
   ('2', 'Memory, keys, power and decoupling', [['U3', 'U4'], ['U5', 'RN2'], ['SW1', 'SW2', 'SW3', 'R5', 'D2', 'U6', 'C4', 'J1']]),
 ]
 POWER_NETS = ('+5V', 'GND', '+9V')
@@ -266,7 +283,7 @@ def sheet(num, title, cols):
     W = max(x, 560); H = max(heights) + 70
     head = (f'<text class="ttl" x="10" y="22">{esc(title)}</text>'
             f'<g transform="translate({W-430},{H-62})"><rect class="bx" width="420" height="54"/><line class="pn" x1="0" y1="27" x2="420" y2="27"/><line class="pn" x1="320" y1="0" x2="320" y2="54"/>'
-            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev A</text>'
+            f'<text class="rf" x="8" y="19">LIFE-0 Life unit</text><text class="vl" x="328" y="19">Rev B</text>'
             f'<text class="vl" x="8" y="45">{esc(title)}</text><text class="vl" x="328" y="45">Sheet {num} of {len(SHEETS)}</text></g>')
     css = ('<style>svg.sch .bx{fill:none;stroke:currentColor;stroke-width:1.4}svg.sch .pn{stroke:currentColor;stroke-width:1.1}'
            'svg.sch .nm{font:11px "Share Tech Mono",monospace;fill:currentColor}svg.sch .no{font:9px "Share Tech Mono",monospace;fill:#888}'
@@ -293,7 +310,7 @@ def bom():
             i = j + 1
         return ', '.join(out)
     rows = [dict(qty=len(refs), refs=rng(refs), part=val, desc=desc) for (val, desc), refs in groups.items()]
-    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20, '74HC74':14}
+    pins = {'CDP1802':40, 'CDP1861':24, '6264':28, '2716':24, '74HC373':20, '74HC74':14, '74LS00':14}
     sizes = collections.Counter(pins[P[r]['type']] for r in P if P[r]['type'] in pins)
     for n in sorted(sizes, reverse=True):
         rows.append(dict(qty=sizes[n], refs='—', part=f'{n}-pin DIP socket', desc='Low-profile socket'))

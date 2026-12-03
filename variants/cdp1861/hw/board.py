@@ -2,8 +2,9 @@
 
   period  the 1978 board: home-etch rules, the 1.76064 MHz crystal, 2716 and 6264
   modern  the board to make today: board-house rules (0.25 mm tracks, 0.2 mm clearance,
-          library pads), compact, the modern netlist (LIFE_NETLIST=modern: 3.579545 MHz
-          oscillator halved by a 74HC74, AT28C16, AS6C6264, barrel jack)
+          library pads), compact, the modern netlist (LIFE_NETLIST=modern: the AVI ELF II's
+          3.579545 MHz 74LS00 crystal oscillator halved by a 74HC74, AT28C16, AS6C6264,
+          barrel jack)
 
 Both: memory along the top, CPU and 1861 below, keys, reset and Q LED along the front
 edge, power in and video out at the right edge."""
@@ -19,7 +20,7 @@ BOARDS = {
       'Y1':  (20, 96, 0), 'R1': (20, 102, 0), 'C1': (34, 96, 0), 'C2': (34, 102, 0),
       'R2':  (92, 96, 0), 'C3': (106, 96, 0), 'D1': (92, 102, 0), 'SW4': (106, 104, 0),
       'SW1': (40, 112, 0), 'SW2': (54, 112, 0), 'SW3': (68, 112, 0), 'R5': (76, 106, 0), 'D2': (84, 114, 0),
-      'R3':  (112, 80, 0), 'R4': (112, 88, 0), 'J2': (140, 84, 180),
+      'R3':  (112, 80, 0), 'R4': (112, 88, 0), 'R6': (112, 72, 0), 'J2': (140, 84, 180),
       'U6':  (122, 12, 0), 'C4': (122, 24, 0), 'C5': (132, 30, 0), 'J1': (134, 22, 90),
     }),
   'modern': dict(
@@ -29,7 +30,9 @@ BOARDS = {
     EDGE=[],                                     # the jack is placed by hand: its opening on the edge
     PLACE={
       'U5':  (10, 36, 90), 'U4': (50, 36, 90), 'U3': (84, 36, 90),
-      'U1':  (10, 80, 90), 'U2': (64, 80, 90), 'X1': (100, 62, 0), 'U7': (100, 80, 90),
+      'U1':  (10, 80, 90), 'U2': (64, 80, 90), 'U8': (100, 62, 90), 'U7': (100, 80, 90),
+      'Y1':  (120, 66, 0), 'R1': (106, 47, 0), 'R7': (106, 41, 0), 'C1': (120, 74, 0),
+      'R8':  (110, 88, 0), 'C2': (122, 82, 0), 'R6': (124, 104, 90),
       'RN2': (12, 48, 0), 'RN1': (36, 50, 0),
       'SW1': (10, 94, 0), 'SW2': (22, 94, 0), 'SW3': (34, 94, 0), 'SW4': (48, 94, 0),
       'R5':  (60, 88, 0), 'D2': (74, 96, 0), 'R2': (82, 88, 0), 'C3': (96, 88, 0), 'D1': (82, 94, 0),
