@@ -280,6 +280,10 @@ Core2350B2 (RP2350B, 8 MB PSRAM) for the card itself. Default ports moved to
 **2 and 3**: the Elf decodes port 4 from N2 alone and the Membership Card's
 LED port also uses N2, so ports 4-7 collide. Spec §3.3 lists per-host
 adapters and EF choices.
+**Decided 2026-12-02 (user):** bring-up module is a bare **Core2350B1**
+(2 MB PSRAM, ordered; no USB adapter): USB, BOOTSEL and RUN wired from
+header P2 on the breadboard. 2 MB covers every spec mode. The RP2350-Tiny is
+no longer needed.
 **Open:** confirm the Membership Card's 30-pin header assignments (does it
 carry N0-N2, TPB, MRD and the data bus?) and the AVI Elf II's port decoding
 from their schematics; whether port 3 (N0) disturbs an 1861 on these hosts;
