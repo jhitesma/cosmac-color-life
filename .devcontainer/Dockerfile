@@ -15,13 +15,3 @@ RUN apt-get update \
       kicad kicad-symbols kicad-footprints kicad-templates \
       python3 python3-pip python3-venv make curl unzip jq poppler-utils python3-dev \
  && rm -rf /var/lib/apt/lists/*
-
-# GitHub CLI (gh) from GitHub's own apt repository, for issues and pull requests.
-# (The devcontainers github-cli feature was listed but never got installed.)
-RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-      -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
- && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-      > /etc/apt/sources.list.d/github-cli.list \
- && apt-get update \
- && apt-get install -y --no-install-recommends gh \
- && rm -rf /var/lib/apt/lists/*
