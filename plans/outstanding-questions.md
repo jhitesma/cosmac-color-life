@@ -247,12 +247,11 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
   same on the user's ELF II (type the key, press INPUT). Keys 3-F reserved.
 - First hardware check: run the ROM image from RAM on the user's ELF II with an
   1861 (Rev C keys work there: type the key, press INPUT). Not done yet.
-- The groups.io cosmacelf thread on why the ELF II clock is poor
-  (topic 122360103) could not be read (groups.io blocks automated fetches). If the
-  user pastes its key points, check them against the Pierce-oscillator choice.
-  **Progress 2026-12-03:** the user captured messages 21-40 of the related thread
-  "PCBs available" (topic 107028494, Sept 2024, the user's own clock trouble) as a
-  PDF. The points made there: on the AVI ELF II schematic R36 pulls up the 74HC74's D
+- The ELF II clock discussion is the groups.io cosmacelf thread "PCBs available"
+  (topic 107028494, Sept 2024, starting from the user's own clock trouble); there is
+  no separate clock thread. groups.io blocks automated fetches, so the user saves
+  pages for us (HTML reads better than a PDF capture).
+  **Progress 2026-12-03:** messages 21-40 (PDF). The points made there: on the AVI ELF II schematic R36 pulls up the 74HC74's D
   input, where the CLK input needed it (the 74LS00 can't reach a CMOS high); either
   add 10 kΩ on the 74HC74's CLK or use a 74LS74 (or a 74HCT74); buffered gates
   (74HC00) are poor crystal oscillators and unbuffered CMOS (4069, 74HCU04) good; a
@@ -260,7 +259,17 @@ board now uses dmadole's Pierce clock (Q-20) and carries the keypad: 140 × 114 
   poster's LS/HC combinations: 74HC74 + 74HC00 boots at both 3.58 and 8 MHz but
   wasn't stable for Pixie video. All of this supports Rev C's all-CMOS clock
   (74HCU04 Pierce, 74HC74). For the ELF II test run, the user's own board may still
-  have the R36 problem. Messages 41-106 not read yet.
+  have the R36 problem.
+  **Progress 2026-12-03:** messages 41-60 (saved as HTML, which reads cleanly). The
+  AVI ELF II fix that came out of it: R30 and R36 to 2.2 kΩ, C10 330 pF -> 47 pF, and a
+  74LS00 + 74LS74 as designed (a 74HC74 needs a 2.2 kΩ pull-up on its CLK, or use a
+  74HCT74 and drop the pull-ups). David Madole found that a 74HC74 behind a weak
+  74LS00 skips and adds cycles. On the user's board 2.2 kΩ helped but wasn't enough,
+  so they planned to order a 74LS74. One poster still did best with 74HC00 + 74HC74.
+  David also noted the ELF II oscillator is meant for series-cut crystals, while
+  colour-burst crystals are parallel-cut, so it runs a little slow. Our Pierce
+  oscillator is a parallel-resonant circuit (2 x 18 pF load), so it runs at the marked
+  frequency. Nothing here changes Rev C. Messages 61-106 not read yet.
 **Until resolved:** LIFE-0 is the build candidate; nothing here has been built or
 measured, only emulated and DRC-checked.
 
