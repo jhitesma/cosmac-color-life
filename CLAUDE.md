@@ -1,7 +1,8 @@
 # cosmac-color-life
 
-Conway's Life on theoretical CDP1802 machines with four video systems
-(CDP1861, CDP1864, CDP1869/1870 VIS, TMS9918A). Each machine has a real 1802 ROM, a
+Conway's Life on theoretical CDP1802 machines with five video systems
+(CDP1861, CDP1864, CDP1869/1870 VIS, TMS9918A, the modern COSMAC VDP) in six
+units: LIFE-4 drives the VDP on the bus, LIFE-5 sends it ReGIS over Q. Each machine has a real 1802 ROM, a
 cycle-counted JavaScript emulator, a generated schematic and BOM, and a web
 page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 
@@ -36,11 +37,18 @@ page. The site is built into `dist/` and deployed to GitHub Pages from `main`.
 
 - `tools/asm1802.py` two-pass 1802 assembler. Short branches must stay in
   their 256-byte page; the assembler errors if one crosses. Use `.page` or a
-  long branch.
+  long branch. `;` inside `"..."` is text, not a comment; an `OUT.hex` target
+  writes Intel HEX (LIFE-5's `life.hex` for cosmac-loader).
 - `variants/<name>/` one machine each: `rom/`, `emu/`, `hw/`, `web/`, `test/`.
   `variants/cdp1864` is LIFE-1 (current hardware revision B).
+- `variants/cosmac-vdp` is LIFE-4; `variants/cosmac-vdp-q` is LIFE-5, a
+  program for a stock 32K ELF II (no board; `rom/life5.py` generates its
+  tables, `make test` checks they are current). It ran on real hardware
+  2026-12-12.
 - The COSMAC VDP video card moved to its own repo, jhitesma/cosmac-vdp
-  (2026-12-03).
+  (2026-12-03). Its reference model (CPU, card, Q terminal, ReGIS, test-bench
+  machine) is vendored unmodified in `variants/cosmac-vdp/emu/vdp/` by
+  `tools/vendor_vdp.sh`; LIFE-4 and LIFE-5 both use it via `tools/bundle_vdp.py`.
 - `scripts/build_site.py` inlines emulator, ROM and schematic into each
   variant's page; `site/index.html` is the comparison landing page.
 
