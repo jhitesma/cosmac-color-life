@@ -6,28 +6,32 @@ B := build/cdp1864
 B2 := build/cdp1869-vis
 B3 := build/tms9918
 B4 := build/cosmac-vdp
+B5 := build/cosmac-vdp-q
 
 .PHONY: all rom schematic test site clean
 all: test site
 
-$(B0) $(B) $(B2) $(B3) $(B4):
+$(B0) $(B) $(B2) $(B3) $(B4) $(B5):
 	mkdir -p $@
 
-rom: $(B0) $(B) $(B2) $(B3) $(B4)
+rom: $(B0) $(B) $(B2) $(B3) $(B4) $(B5)
 	$(PY) tools/asm1802.py variants/cdp1861/rom/life.asm $(B0)/rom.json
 	$(PY) tools/asm1802.py variants/cdp1864/rom/life.asm $(B)/rom.json
 	$(PY) tools/asm1802.py variants/cdp1869-vis/rom/life.asm $(B2)/rom.json
 	$(PY) tools/asm1802.py variants/tms9918/rom/life.asm $(B3)/rom.json
 	$(PY) tools/asm1802.py variants/cosmac-vdp/rom/life.asm $(B4)/rom.json 32768
+	$(PY) tools/asm1802.py variants/cosmac-vdp-q/rom/life.asm $(B5)/rom.json 32768
+	$(PY) tools/asm1802.py variants/cosmac-vdp-q/rom/life.asm $(B5)/life.hex
 	$(PY) tools/bundle_vdp.py $(B4)/vdpmodel.js
 
-schematic: $(B0) $(B) $(B2) $(B3) $(B4)
+schematic: $(B0) $(B) $(B2) $(B3) $(B4) $(B5)
 	$(PY) variants/cdp1861/hw/schem.py $(B0)/schem.json
 	LIFE_NETLIST=modern $(PY) variants/cdp1861/hw/schem.py $(B0)/schem-modern.json
 	$(PY) variants/cdp1864/hw/schem.py $(B)/schem.json
 	$(PY) variants/cdp1869-vis/hw/schem.py $(B2)/schem.json
 	$(PY) variants/tms9918/hw/schem.py $(B3)/schem.json
 	$(PY) variants/cosmac-vdp/hw/schem.py $(B4)/schem.json
+	$(PY) variants/cosmac-vdp-q/hw/schem.py $(B5)/schem.json
 
 test: rom schematic
 	$(NODE) variants/cdp1861/test/test.js
@@ -35,6 +39,8 @@ test: rom schematic
 	$(NODE) variants/cdp1869-vis/test/test.js
 	$(NODE) variants/tms9918/test/test.js
 	$(NODE) variants/cosmac-vdp/test/test.js
+	$(PY) variants/cosmac-vdp-q/rom/life5.py --check
+	$(NODE) variants/cosmac-vdp-q/test/test.js
 
 site: rom schematic
 	$(PY) scripts/build_site.py

@@ -3,6 +3,7 @@
 Syntax:  LABEL: MNEM operand ; comment
 Directives: .org EXPR  .page  .db a,"text",b,...  NAME = EXPR
 Usage: asm1802.py SRC OUT.json [ROM_SIZE]   (ROM_SIZE default 2048)
+       asm1802.py SRC OUT.hex              (Intel HEX of the bytes, any size: for loaders)
 Expressions: Python syntax with symbols, HIGH(x), LOW(x).
 Short branches are checked for same-page targets."""
 import sys, re, json
@@ -36,7 +37,7 @@ def assemble(src):
         return int(eval(e, {'__builtins__':{}}, {**env, **syms}))
     parsed = []
     for n, raw in enumerate(lines, 1):
-        line = raw.split(';')[0].rstrip()
+        line = re.match(r'(?:"[^"]*"|[^;"])*', raw).group(0).rstrip()   # drop ; comment, not inside "..."
         if not line.strip(): parsed.append((n, raw, None, None, None)); continue
         m = re.match(r'^\s*([A-Za-z_]\w*)\s*=\s*(.+)$', line)
         if m: parsed.append((n, raw, 'EQU', m.group(1), m.group(2))); continue
@@ -62,7 +63,7 @@ def assemble(src):
             if mn == '.ORG': pc = ev(op); listing.append((None, [], raw)); continue
             if mn == '.PAGE': pc = (pc + 255) & ~255; listing.append((None, [], raw)); continue
             if mn == '.DB':
-                for t in re.findall(r'"[^"]*"|[^,]+', op):
+                for t in re.findall(r'\s*("[^"]*"|[^,]+)', op):
                     t = t.strip()
                     if t.startswith('"'): bytes_ += [ord(ch) for ch in t[1:-1]]
                     else: bytes_.append(ev(t) & 0xFF if pas == 2 else 0)
@@ -103,6 +104,16 @@ if __name__ == '__main__':
     src = open(sys.argv[1]).read()
     out, syms, listing = assemble(src)
     top = max(out) + 1
+    if sys.argv[2].endswith('.hex'):            # for loaders (cosmac-loader): any size, gaps skipped
+        lines, addrs, i = [], sorted(out), 0
+        while i < len(addrs):
+            start = addrs[i]; data = [out[start]]; i += 1
+            while i < len(addrs) and addrs[i] == start + len(data) and len(data) < 16:
+                data.append(out[addrs[i]]); i += 1
+            rec = [len(data), start >> 8, start & 0xFF, 0] + data
+            lines.append(':' + ''.join(f'{b:02X}' for b in rec) + f'{-sum(rec) & 0xFF:02X}')
+        open(sys.argv[2], 'w').write('\n'.join(lines + [':00000001FF']) + '\n')
+        print('assembled', len(out), 'bytes; top', hex(top)); sys.exit(0)
     size = int(sys.argv[3], 0) if len(sys.argv) > 3 else 2048
     rom = [out.get(i, 0xFF) for i in range(size)]
     if top > size: raise SystemExit('ROM overflow')

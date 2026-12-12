@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE-5 Colour Life Unit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a hobbyist's bench in 1978 meeting a terminal from 1987: plain, proud, it really ran.
+   IDEA: a stock ELF II, toggle switches and hex display, talking ReGIS down one wire to a graphics terminal; the page is the machine plus its notes.
+   PICTURE: the card's 640 x 480 picture from the COSMAC VDP reference model on a terminal bezel, the ELF II's front panel beside it.
+   COLOUR and TYPE: VT-series putty for the bezel, the ELF's black panel, violet accent (an age colour); Archivo + Share Tech Mono, as the other units.
+   LAYOUT: unit first, the line and the terminal (Q bytes, colour map) next, then the manual, wiring and listing. */
+:root{color-scheme:light dark;--bg:light-dark(#eeece8,#121110);--ink:light-dark(#1a1816,#ebe8e3);--muted:light-dark(#5f5a53,#a39d94);--line:light-dark(#d4cfc7,#2b2825);--card:light-dark(#f8f7f4,#1a1816);--put:#cdc5b4;--put2:#a89f8c;--acc:#a855f7;--acc2:light-dark(#7c2fc4,#c89bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:74ch}
+.sub a,.manual a,.proof a{color:var(--acc2)}
+.mono{font-family:'Share Tech Mono',monospace}
+.proof{display:block;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px;margin:0 0 22px;max-width:900px}
+.proof b{font-weight:700}
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:clamp(12px,2vw,22px);background:linear-gradient(160deg,var(--put),var(--put2));border-radius:18px;padding:clamp(12px,2vw,22px);box-shadow:0 24px 50px -22px #000a,inset 0 1px 0 #ffffff55}
+.bezel{background:#2b2926;border-radius:10px;padding:clamp(8px,1.4vw,16px);box-shadow:inset 0 0 0 2px #1a1917,inset 0 6px 14px #0008}
+.screen{position:relative;aspect-ratio:4/3;background:#000;overflow:hidden;border-radius:4px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.panel{background:linear-gradient(180deg,#1d1c1b,#0f0f0e);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;color:#e6e1d8;box-shadow:inset 0 1px 0 #ffffff14}
+.plate{font:900 22px/1 Archivo,sans-serif;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff22;padding-bottom:10px}
+.plate small{font:500 12px Archivo,sans-serif;color:#a39d94}
+.hexd{display:flex;gap:6px;justify-content:center;background:#140404;border-radius:6px;padding:8px 0;box-shadow:inset 0 2px 6px #000}
+.hexd span{font:400 44px/1 'Share Tech Mono',monospace;color:#ff3b2a;text-shadow:0 0 10px #ff3b2a99;width:.75em;text-align:center}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row span{font-size:13px;color:#b3ada4}
+.rocker{width:54px;height:30px;border-radius:15px;border:0;background:#050505;position:relative;cursor:pointer;box-shadow:inset 0 2px 4px #000a}
+.rocker::before{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#555;transition:transform .12s}
+.rocker[aria-pressed=true]::before{transform:translateX(24px);background:var(--acc)}
+.led{width:10px;height:10px;border-radius:50%;background:#2a1212}
+.led.on{background:#ff4a3a;box-shadow:0 0 9px #ff4a3a}
+.pled.on{background:var(--acc);box-shadow:0 0 9px var(--acc)}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.sw button{min-height:52px;border:0;border-radius:5px;background:#2b2a28;cursor:pointer;position:relative;padding:0}
+.sw button::before{content:"";position:absolute;left:50%;width:12px;margin-left:-6px;height:22px;border-radius:4px;background:linear-gradient(#d9d4cb,#8c867c);top:24px;transition:top .08s}
+.sw button[aria-pressed=true]::before{top:6px}
+.sw button small{position:absolute;bottom:2px;left:0;right:0;font:500 9.5px 'Share Tech Mono',monospace;color:#8f897f}
+.inb{min-height:48px;border:0;border-radius:24px;font:700 17px Archivo,sans-serif;background:linear-gradient(#b95ff9,#7c2fc4);color:#fff;box-shadow:0 3px 0 #3d1563,0 5px 10px #0006;cursor:pointer;touch-action:none}
+.inb.down{transform:translateY(2px);box-shadow:0 1px 0 #3d1563}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.quick button{min-height:44px;border:1px solid #ffffff26;border-radius:8px;background:#26251f;color:#e6e1d8;font:500 12.5px/1.15 Archivo,sans-serif;cursor:pointer;padding:4px}
+.quick b{font:700 16px Archivo,sans-serif;margin-right:6px}
+.rocker:focus-visible,.sw button:focus-visible,.inb:focus-visible,.quick button:focus-visible,.seg button:focus-visible{outline:3px solid #2f7fff;outline-offset:2px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.panel .note{color:#a39d94;margin:0}
+.svc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(14px,2.5vw,28px);margin-top:clamp(18px,3vw,30px)}
+.svc .wide{grid-column:1/-1}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{margin:0 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font:14px 'Share Tech Mono',monospace}
+.stats span:nth-child(odd){color:var(--muted)}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;font:14px 'Share Tech Mono',monospace}
+.regs b{font-weight:400;color:var(--muted);margin-right:6px}
+.cmap{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.cmap div{font:12px 'Share Tech Mono',monospace;text-align:center}
+.cmap i{display:block;height:30px;border-radius:4px;box-shadow:inset 0 0 0 1px #0004;margin-bottom:3px}
+.wire{font:13px/1.5 'Share Tech Mono',monospace;background:#0d0c0b;color:#d8d2c8;border-radius:8px;padding:10px 12px;height:9.5em;overflow:hidden;white-space:pre-wrap;word-break:break-all}
+.wire em{font-style:normal;color:#c89bff}
+.manual{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.mono,td:first-child{white-space:nowrap}
+.manual p{max-width:75ch}
+details{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px}
+pre{overflow-x:auto;margin:0;padding:0 16px 16px;font:12.5px/1.45 'Share Tech Mono',monospace;max-height:70vh}
+pre.cmd{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;max-height:none}
+.copy{margin:0 16px 10px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 14px Archivo,sans-serif}
+.dn{max-width:80ch;padding-left:20px}.dn li{margin:6px 0}
+.scroll{overflow-x:auto;max-width:100%}
+.sheet{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;color:#222;padding:8px;margin:8px 0 6px}
+.sheet svg{display:block}.sheet.fit svg{width:100%;height:auto}
+#bom td:first-child{text-align:right}#bom tr.cat td{text-align:left;font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
+.bomtools .copy{margin:0 0 10px}
+@media(max-width:860px){.cab{grid-template-columns:minmax(0,1fr)}.svc,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#bom td:nth-child(2){white-space:normal}.regs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.cmap{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.rocker::before,.sw button::before{transition:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>LIFE-5: colour Life sent down one wire, the 1802's Q line</h1>
+<p class="sub">The sixth unit needs no new hardware at all. A stock 32K ELF II runs Life and talks to a graphics terminal the way a VT340 user would: ReGIS, DEC's graphics language, as serial text at 4800 baud, bit-banged on Q. The terminal is the COSMAC VDP card, listening to Q alone. Only births and deaths are sent, and cells age by rotating the terminal's colour map. Everything below runs the real 1802 machine code on the VDP's own reference model.</p>
+<p class="proof"><b>Run on real hardware.</b> On 2026-12-12 LIFE-5 ran on an AVI ELF II with the card's first hardware build: every key, the same picture as here. <a href="https://www.youtube.com/playlist?list=PLX9XPnw_PhqE">Recordings</a></p>
+
+<section class="cab" aria-label="LIFE-5: an ELF II and its terminal">
+  <div class="bezel"><div class="screen"><canvas id="cv" width="640" height="480" aria-label="The card's picture, 640 by 480"></canvas></div></div>
+  <div class="panel">
+    <div class="plate">ELF II <small>1802 · 1.79 MHz · 32K</small></div>
+    <div class="hexd" aria-label="Hex display"><span id="h1">0</span><span id="h0">0</span></div>
+    <div class="row"><button class="rocker" id="pwr" aria-pressed="true" aria-label="Power"></button><span>Power</span><div class="led pled on" id="led"></div><span style="margin-left:auto">Q</span><div class="led" id="qled" title="Q: the serial line to the card"></div></div>
+    <div class="sw" id="sw" role="group" aria-label="Toggle switches, bit 7 to bit 0"></div>
+    <button class="inb" id="in">IN</button>
+    <div class="quick" id="quick" role="group" aria-label="Keys: set the switches and press IN"></div>
+    <p class="note">A key is a digit on the switches, then IN. The buttons above do both; so do the keys 0–9 and A–F on your keyboard.</p>
+  </div>
+</section>
+
+<section class="svc" aria-label="The line and the terminal">
+  <div class="box">
+    <h3>Running</h3>
+    <div class="seg" id="speed" role="group" aria-label="Emulation speed">
+      <button data-s="1" aria-pressed="true">Real time</button><button data-s="0" aria-pressed="false">As fast as possible</button>
+    </div>
+    <div class="stats">
+      <span>Generation</span><span id="sGen">—</span>
+      <span>Rate</span><span id="sRate">—</span>
+      <span>Live cells</span><span id="sPop">—</span>
+      <span>Bytes on Q</span><span id="sBytes">—</span>
+      <span>Line</span><span id="sBaud">—</span>
+      <span>Framing errors</span><span id="sErr">—</span>
+    </div>
+    <h3 style="margin-top:18px">CDP1802 registers</h3>
+    <div class="regs" id="regs"></div>
+  </div>
+  <div class="box">
+    <h3>The terminal's colour map, live</h3>
+    <div class="cmap" id="cmap"></div>
+    <p class="note" style="margin-top:4px">Entry 0 is the background. A cell is drawn once, when it is born, in entry 1–8 by its birth generation; each generation one 2-byte macrograph call rotates entries 1–8, so every cell's colour follows its age. At age 9 a cell is repainted once in 9 (aqua), at 16 in 10 (white).</p>
+    <h3 style="margin-top:18px">On the wire</h3>
+    <div class="wire" id="wire" aria-live="off"></div>
+    <p class="note">The last bytes the card decoded from Q. <span class="mono">@A</span> draws a cell, <span class="mono">@B</span> erases one, a digit 0–7 is a one-cell step: ReGIS addresses cells here, not pixels. ESC is shown as <span class="mono">⎋</span>.</p>
+  </div>
+</section>
+</div></main>
+
+<section class="band manual"><div class="wrap">
+<h2>Manual</h2>
+<p class="sub">LIFE-5 is a program, not a machine. It runs from RAM on a stock 32K AVI ELF II at 1.79 MHz and needs only its switches, IN button, hex display and Q. Its 64 × 32 field is drawn by any terminal that speaks ReGIS at 4800 baud: here the COSMAC VDP card's Q terminal (<a href="https://github.com/jhitesma/cosmac-vdp">jhitesma/cosmac-vdp</a>, SPEC §3.5). The card isn't on the ELF's bus; it only listens to Q.</p>
+<div class="cols">
+  <div>
+    <h3>Memory map (ELF II RAM)</h3>
+    <table><thead><tr><th>Address</th><th>Contents</th></tr></thead><tbody>
+      <tr><td class="mono">0000–1FFF</td><td>Program and tables (%%USED%% bytes)</td></tr>
+      <tr><td class="mono">2000, 2200</td><td>Live cells A and B, 8 a byte: 34 rows of 10 bytes (8 and a wrapped byte each side)</td></tr>
+      <tr><td class="mono">2400–28FF</td><td>Running neighbour sums (3-cell and 2-cell), 2 bits each</td></tr>
+      <tr><td class="mono">2900–2BFF</td><td>Queue of changed bytes, to send</td></tr>
+      <tr><td class="mono">2F00</td><td>Variables: keys, counter, colour map phase</td></tr>
+      <tr><td class="mono">3000–37FF</td><td>Birth slot of every cell (finds the ones turning 9 and 16)</td></tr>
+      <tr><td class="mono">7F8F–7FFF</td><td>Left alone: cosmac-loader's stage 2</td></tr>
+    </tbody></table>
+    <h3>I/O</h3>
+    <table><thead><tr><th>Line</th><th>Use</th></tr></thead><tbody>
+      <tr><td class="mono">Q</td><td>Serial to the card: 4800 baud, 8N1, LSB first, inverted (Q on = start and 0 bits). One bit is 23 instructions</td></tr>
+      <tr><td class="mono">INP 4 (6C)</td><td>The toggle switches: a key's digit</td></tr>
+      <tr><td class="mono">EF4</td><td>IN pressed: read the key</td></tr>
+      <tr><td class="mono">OUT 4 (64)</td><td>The hex display: the counter's last two digits</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h3>Keys</h3>
+    <table><tbody>
+      <tr><td class="mono">0</td><td>Show or hide the generation counter (it keeps counting)</td></tr>
+      <tr><td class="mono">1</td><td>New random soup, counter back to 0000</td></tr>
+      <tr><td class="mono">2</td><td>Step the background: blue, black, green, red</td></tr>
+      <tr><td class="mono">3</td><td>Colour off and on (off: every live cell white)</td></tr>
+      <tr><td class="mono">4–F</td><td>Reserved</td></tr>
+    </tbody></table>
+    <h3>Loading it into a real ELF II</h3>
+    <p>With the card (or any cosmac-loader bridge) on the ELF's EF lines, clock on EF3 and data on EF1, and the CDP1861 removed (it drives EF1):</p>
+    <pre class="cmd">cosmac-load send --host avi-elf-ii --clock-ef 3 --data-ef 1 life.hex</pre>
+    <p class="note"><a href="life.hex" download>life.hex</a>, Intel HEX. Then RESET and RUN. The card finds 4800 baud by itself.</p>
+  </div>
+</div>
+<h3>Only births and deaths go out</h3>
+<p>At 4800 baud the line carries 480 bytes a second, so redrawing 2,048 cells each generation is out of the question. LIFE-5 keeps LIFE-4's bit-sliced engine (8 cells a byte, neighbour counts with AND, OR and XOR), and its drawing step, instead of writing video memory, queues every byte whose cells changed. Then each changed cell becomes a move and a 2-byte macrograph call: <span class="mono">@A</span> draws a cell, <span class="mono">@B</span> erases one. The program tells ReGIS to address cells, not pixels (<span class="mono">S(A[0,0][63,31])</span>), so a move is a single pixel-vector digit when the next cell is a neighbour, <span class="mono">[+dx]</span> when it is along the row, or <span class="mono">[x,y]</span>, whichever is shortest. The macrographs are sent once, at start, and every one ends by opening a P command, so the next move goes straight out.</p>
+<h3>Ages in the colour map</h3>
+<p>LIFE-4 keeps cell ages in the VDP's palette; LIFE-5 does the same with the terminal's 16-entry colour map. A cell is drawn in entry 1–8 by its birth generation (mod 8), and one 2-byte call a generation (<span class="mono">@E</span> to <span class="mono">@L</span>) rewrites the map so that each entry shows its age: 1 green, 2 yellow, 3–4 red, 5–8 violet. At age 9 the map can't keep up (only 8 entries), so the program repaints those cells once into entry 9 (aqua), and at 16 into entry 10 (white). It finds them by keeping each cell's birth slot in RAM. Keys 2 and 3 are colour-map writes too, so they act at once.</p>
+<h3>The counter</h3>
+<p>The generation counter is text, not ReGIS: the program leaves ReGIS, writes CR and four digits on the terminal's text layer over the picture, and goes back in. The ELF's hex display shows the last two digits.</p>
+<h2 style="margin-top:40px">Wiring</h2>
+<div id="schem">
+<p style="max-width:75ch">LIFE-5 has no board of its own. This is how the ELF II and the card were connected for the first hardware run: the card's stage 1 build (a Core2350B RP2350B module with HDMI out) and a TXS0108E level-shifter breakout carrying Q to the card and the loader's two EF lines back to the ELF. Labels that match are connected; red labels are signals, green are power, × is no connection. The card's bus card, when built, carries the same three lines through a 74LVC245A and 74LVC06A gates.</p>
+<div class="seg"><button id="fit" aria-pressed="true">Fit to width</button></div>
+<div class="sheet scroll fit" id="sheet"></div>
+<ul class="dn">
+<li>Remove the CDP1861 first: its EFX output drives /EF1 every frame, and loads fail.</li>
+<li>Screen each breakout before wiring it: VA to 3.3 V, VB to 5 V, OE to VA, nothing else. Its A pins must read 3.3 V and its B pins 5 V, from the chip's own pull-ups. Several of the boards tried were dead.</li>
+<li>Keep the wires short and the grounds solid: a loose wire on Q showed as framing errors (about one byte in 13) until it was found.</li>
+<li>Step-by-step notes, and what went wrong on the way: <a href="https://github.com/jhitesma/cosmac-vdp/blob/main/bringup/BREAKOUT.md">BREAKOUT.md</a> in the card's repo.</li>
+</ul>
+<h2 style="margin-top:40px">Bill of materials</h2>
+<div class="bomtools"><button class="copy" id="cpybom">Copy BOM as CSV</button></div>
+<div class="scroll"><table id="bom"><thead><tr><th>Qty</th><th>Reference</th><th>Part</th><th>Description</th></tr></thead><tbody></tbody></table></div>
+<details><summary>Netlist (<span id="nnets"></span> nets)</summary><button class="copy" id="cpynet">Copy netlist</button><pre id="net"></pre></details>
+</div>
+<p class="note">Emulation: the COSMAC VDP reference model's 1802 core (checked against Emma 02), card and Q terminal, vendored unmodified; its tests check every generation against a reference Life and every cell's colour on the card.</p>
+<details><summary>Program listing (1802 assembly, %%USED%% bytes)</summary><button class="copy" id="cpy">Copy listing</button><pre id="lst"></pre></details>
+</div></section>
+
+<script>
+%%CORE%%
+</script>
+<script>
+{
+const ROM=%%ROM%%;
+const SYMS=%%SYMS%%;
+const LISTING=%%LISTING%%;
+const SCH=%%SCHEM%%;
+const $=id=>document.getElementById(id);
+const hex=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('lst').textContent=LISTING;
+$('cpy').addEventListener('click',()=>navigator.clipboard?.writeText(LISTING).catch(()=>{}));
+
+// ---- wiring, BOM
+$('sheet').innerHTML=SCH.svgs[0];
+$('fit').addEventListener('click',e=>{const f=$('sheet').classList.toggle('fit');e.currentTarget.setAttribute('aria-pressed',f);});
+const CAT=r=>/^U/.test(r)?'Modules':/^J/.test(r)?'Connectors':'The rest';
+const ORDER=['Modules','Connectors','The rest'];
+let bh='';for(const c of ORDER){const rows=SCH.bom.filter(r=>CAT(r.refs)===c);if(!rows.length)continue;
+  bh+=`<tr class="cat"><td colspan="4">${c}</td></tr>`+rows.map(r=>`<tr><td>${r.qty}</td><td class="mono">${esc(r.refs)}</td><td>${esc(r.part)}</td><td>${esc(r.desc)}</td></tr>`).join('');}
+$('bom').tBodies[0].innerHTML=bh;
+const csv=['Qty,Reference,Part,Description',...ORDER.flatMap(c=>SCH.bom.filter(r=>CAT(r.refs)===c)).map(r=>[r.qty,r.refs,r.part,r.desc].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');
+$('cpybom').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(csv);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+$('net').textContent=SCH.netlist;$('nnets').textContent=SCH.nnets;
+$('cpynet').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SCH.netlist);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy blocked';}});
+
+// ---- the ELF
+let e=new LIFE5.Elf(ROM);
+const V=SYMS.VARS;
+$('sw').innerHTML=[7,6,5,4,3,2,1,0].map(b=>`<button data-b="${b}" aria-pressed="false" aria-label="Switch ${b}"><small>${b}</small></button>`).join('');
+const showSw=()=>$('sw').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',!!(e.switches>>x.dataset.b&1)));
+$('sw').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;e.switches^=1<<b.dataset.b;showSw();});
+let relT=0,downAt=0;
+const inDown=()=>{clearTimeout(relT);e.inHeld=true;downAt=performance.now();$('in').classList.add('down');};
+const inUp=()=>{relT=setTimeout(()=>{e.inHeld=false;$('in').classList.remove('down');},Math.max(0,250-(performance.now()-downAt)));};
+$('in').addEventListener('pointerdown',ev=>{ev.preventDefault();$('in').setPointerCapture?.(ev.pointerId);inDown();});
+$('in').addEventListener('pointerup',inUp);$('in').addEventListener('pointercancel',inUp);
+$('in').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&!ev.repeat){ev.preventDefault();inDown();}});
+$('in').addEventListener('keyup',ev=>{if(ev.key==='Enter'||ev.key===' ')inUp();});
+const key=k=>{e.switches=k;showSw();inDown();setTimeout(inUp,0);};
+const QK=[[0,'counter'],[1,'new soup'],[2,'background'],[3,'colour']];
+$('quick').innerHTML=QK.map(([k,l])=>`<button data-k="${k}" aria-label="Key ${k}: ${l}"><b>${k}</b>${l}</button>`).join('');
+$('quick').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)key(+b.dataset.k);});
+addEventListener('keydown',ev=>{if(ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey)return;if(ev.target.closest&&ev.target.closest('button,input,textarea'))return;
+  if(/^[0-9a-fA-F]$/.test(ev.key)){key(parseInt(ev.key,16));ev.preventDefault();}});
+
+// ---- power, speed
+let speed=1,on=true;
+$('speed').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;speed=+b.dataset.s;
+  $('speed').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+const cx=$('cv').getContext('2d'),img=cx.createImageData(640,480);
+function power(o){on=o;$('pwr').setAttribute('aria-pressed',o);$('led').classList.toggle('on',o);
+  if(o){e.powerOn();hook();wire='';lastGen=-1;genT=[];}else{cx.fillStyle='#000';cx.fillRect(0,0,640,480);$('h1').textContent=$('h0').textContent='';$('qled').classList.remove('on');}}
+$('pwr').addEventListener('click',()=>power(!on));
+
+// ---- the line: what the card decodes, for the wire view
+let wire='';
+const vis=b=>b===27?'<em>⎋</em>':b===13?'<em>↵</em>':b===10?'':b<32||b>126?'·':esc(String.fromCharCode(b));
+function hook(){const t=e.qterm,orig=t.emit.bind(t);t.emit=out=>{for(const b of out)wire+=vis(b);if(wire.length>4000)wire=wire.slice(-2000);orig(out);};}
+hook();
+
+// ---- panels
+let lastGen=-1,genT=[];
+function panels(){
+  const g=+String.fromCharCode(...e.mem.slice(V+SYMS.V_GEN,V+SYMS.V_GEN+4));
+  if(g!==lastGen){genT.push(e.time);if(genT.length>6)genT.shift();lastGen=g;}
+  $('sGen').textContent=String(g).padStart(4,'0');
+  $('sRate').textContent=genT.length>2?((genT[genT.length-1]-genT[0])/(genT.length-1)).toFixed(2)+' s a generation':'—';
+  let pop=0;const hi=e.mem[V+SYMS.V_CUR];
+  for(let y=1;y<=32;y++)for(let b=1;b<=8;b++){let x=e.mem[(hi<<8)+y*10+b];while(x){pop+=x&1;x>>=1;}}
+  $('sPop').textContent=pop.toLocaleString('en');
+  const q=e.qterm;
+  $('sBytes').textContent=q.bytes.toLocaleString('en');
+  $('sBaud').textContent=`${q.serial.baud} baud, found by the card`+(speed?'':' (emulated flat out)');
+  $('sErr').textContent=q.serial.errors;
+  const cpu=e.cpu,r=cpu.r;
+  $('regs').innerHTML=[...Array(16)].map((_,i)=>`<span><b>R${hex(i,1)}</b>${hex(r[i],4)}</span>`).join('')+
+    `<span><b>D</b>${hex(cpu.d,2)}</span><span><b>DF</b>${cpu.df}</span><span><b>P</b>${hex(cpu.p,1)}</span><span><b>X</b>${hex(cpu.x,1)}</span>`;
+  const map=q.regis.map,lab=['bg','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15'];
+  $('cmap').innerHTML=[0,1,2,3,4,5,6,7,8,9,10].map(i=>{const c=map[i].map(v=>Math.round(v*2.55));
+    return `<div><i style="background:rgb(${c.join(',')})"></i>${lab[i]}</div>`;}).join('');
+  $('wire').innerHTML=wire.slice(-700);
+}
+function front(){const d=e.display;$('h1').textContent=hex(d>>4,1);$('h0').textContent=hex(d&15,1);$('qled').classList.toggle('on',!!e.cpu.q);}
+
+// ---- main loop: real time runs one display frame of 1802 cycles per animation frame
+let last=performance.now(),panelT=0;
+function tick(t){
+  const dt=Math.min(t-last,50);last=t;
+  if(on){
+    if(speed){e.draw=true;e.run(Math.round(LIFE5.CLOCK_HZ/8*dt/1000));}
+    else{e.draw=false;const t0=performance.now();do e.run(20000);while(performance.now()-t0<12);
+      e.draw=true;const f=e.vdp.frames;while(e.vdp.frames===f)e.run(2000);}
+    img.data.set(e.vdp.frame);cx.putImageData(img,0,0);
+    front();
+    if(t-panelT>300){panelT=t;panels();}
+  }
+  requestAnimationFrame(tick);
+}
+showSw();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
